@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEPARTMENTS } from "@/lib/departments";
+import { MAX_COVERS_PER_CALL, importCovers, type CoverResult } from "@/lib/mcp/covers";
 import { eventSlug, formatCityName, formatPrice, slugify } from "@/lib/utils";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://ephemeride.link";
@@ -33,6 +34,10 @@ export const department = z
   .string()
   .refine((code) => departmentCodes.has(code), "Code de département inconnu");
 
+export const coverImage = httpUrl.describe(
+  "Affiche : lien direct vers l'image (pas vers la page), copiée sur le site, ou cover_image donné par create_cover_upload.",
+);
+
 export const shortText = z.string().trim().min(1).max(200);
 
 export const searchEventsSchema = z.object({
@@ -57,18 +62,26 @@ export const eventInputSchema = z.object({
   audience: shortText.optional().describe("Public visé, ex : tout public"),
   url: httpUrl.optional().describe("Page source de l'événement, la plus précise possible"),
   ticketing_url: httpUrl.optional().describe("Lien de billetterie"),
+  cover_image: coverImage.optional(),
   force: z
     .boolean()
     .optional()
     .describe("Proposer même si un événement semblable existe. À n'utiliser qu'après vérification."),
 });
 
+export const eventListSchema = z
+  .array(eventInputSchema)
+  .min(1)
+  .max(MAX_EVENTS_PER_CALL)
+  .refine(
+    (events) =>
+      new Set(events.flatMap((event) => event.cover_image ?? [])).size <= MAX_COVERS_PER_CALL,
+    `${MAX_COVERS_PER_CALL} affiches différentes au plus par appel`,
+  )
+  .describe("Un élément par date : une collecte sur deux jours donne deux éléments.");
+
 export const proposeEventsSchema = z.object({
-  events: z
-    .array(eventInputSchema)
-    .min(1)
-    .max(MAX_EVENTS_PER_CALL)
-    .describe("Un élément par date : une collecte sur deux jours donne deux éléments."),
+  events: eventListSchema,
   proposer_name: shortText.optional().describe("Nom affiché aux modérateurs"),
 });
 
@@ -117,7 +130,7 @@ export async function searchEvents(input: SearchInput) {
   let query = supabase
     .from("events")
     .select(
-      "id, name, start_at, end_at, location_place, location_city, location_department, price, audience, url, is_full, is_cancelled",
+      "id, name, start_at, end_at, location_place, location_city, location_department, price, audience, url, cover_url, is_full, is_cancelled",
     )
     .eq("status", "accepted")
     .gte("start_at", input.from ?? todayInParis());
@@ -171,6 +184,7 @@ export async function insertEvent(
     Database["public"]["Tables"]["events"]["Insert"],
     "createdby" | "organization_id"
   > & { status: "pending" | "accepted" },
+  cover?: CoverResult,
 ): Promise<EventResult> {
   const startAt = `${event.date}T${event.start_time}:00`;
   const base = { name: event.name, start_at: startAt };
@@ -207,6 +221,7 @@ export async function insertEvent(
     audience: event.audience ?? null,
     url: event.url ?? null,
     ticketing_url: event.ticketing_url ?? null,
+    cover_url: cover && "url" in cover ? cover.url : null,
     ...extra,
   });
 
@@ -219,19 +234,28 @@ export async function insertEvent(
     };
   }
   if (error) return { ...base, result: "error", message: error.message };
-  return { ...base, id, result: extra.status === "accepted" ? "published" : "proposed" };
+  return {
+    ...base,
+    id,
+    result: extra.status === "accepted" ? "published" : "proposed",
+    // L'événement compte plus que son affiche : on le garde et on le signale.
+    ...(cover && "error" in cover ? { message: cover.error } : {}),
+  };
 }
 
 export async function proposeEvents(input: ProposeInput) {
   const proposerName = input.proposer_name ? `${input.proposer_name} (via MCP)` : "Agent MCP";
   const supabase = createServerSupabase();
+  const covers = await importCovers(supabase, input.events.map((event) => event.cover_image));
   const results: EventResult[] = [];
   // En série : deux éléments identiques du même lot doivent se voir.
   for (const event of input.events) {
-    const { id: _id, ...result } = await insertEvent(supabase, event, {
-      status: "pending",
-      createdby: { name: proposerName, email: "" },
-    });
+    const { id: _id, ...result } = await insertEvent(
+      supabase,
+      event,
+      { status: "pending", createdby: { name: proposerName, email: "" } },
+      covers.get(event.cover_image ?? ""),
+    );
     results.push(result);
   }
 
