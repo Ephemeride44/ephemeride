@@ -15,8 +15,8 @@ export function ThemeToggle() {
       onClick={toggleTheme}     
       className={
         theme === 'light'
-          ? 'rounded-none bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm'
-          : 'rounded-none bg-white/10 text-[#faf3ec]'
+          ? 'rounded-md bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm'
+          : 'rounded-md bg-white/10 text-[#faf3ec]'
       }
     >
       {theme === 'light' ? (

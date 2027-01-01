@@ -33,8 +33,8 @@ const EventsHeader = ({ onAdd, searchValue, onSearchChange, searchPlaceholder, t
       <Button
         className={
           theme === 'light'
-            ? 'bg-[#fff7e6] text-[#1B263B] border border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded-none px-4 py-2 transition'
-            : 'bg-white text-ephemeride hover:bg-white/90 border border-white/20 rounded-none px-4 py-2 transition'
+            ? 'bg-[#fff7e6] text-[#1B263B] border border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded-md px-4 py-2 transition'
+            : 'bg-white text-ephemeride hover:bg-white/90 border border-white/20 rounded-md px-4 py-2 transition'
         }
         onClick={onAdd}
       >

@@ -14,7 +14,7 @@ const Bar = ({ className = "" }: { className?: string }) => (
 );
 
 const SkeletonCard = () => (
-  <div className="flex flex-col md:flex-row overflow-hidden rounded-none shadow-sm bg-white dark:bg-ephemeride-light">
+  <div className="flex flex-col md:flex-row overflow-hidden rounded-md shadow-sm bg-white dark:bg-ephemeride-light">
     {/* Emplacement de l'affiche */}
     <div className="h-56 w-full md:h-auto md:w-56 flex-shrink-0 animate-pulse bg-gray-200 dark:bg-white/10" />
     {/* Contenu */}
@@ -23,7 +23,7 @@ const SkeletonCard = () => (
       <Bar className="h-4 w-1/2" />
       <Bar className="h-4 w-1/3" />
       <div className="flex justify-end pt-6">
-        <Bar className="h-9 w-44 rounded-none" />
+        <Bar className="h-9 w-44 rounded-md" />
       </div>
     </div>
   </div>
@@ -61,7 +61,7 @@ const EventListSkeleton = () => (
     </div>
 
     {/* Filtre (pilule) */}
-    <Bar className="mb-10 h-10 w-[240px] rounded-none" />
+    <Bar className="mb-10 h-10 w-[240px] rounded-md" />
 
     {/* Titre « Événements à venir » */}
     <Bar className="mb-8 h-8 w-64" />

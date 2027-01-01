@@ -69,9 +69,16 @@ export default {
         },
       },
       borderRadius: {
+        // Un seul arrondi pour toute l'app, réglé par `--radius` (globals.css).
+        // `sm` sert aux étiquettes et aux éléments imbriqués. `full` reste
+        // réservé aux vrais ronds : avatars, pastilles, interrupteurs.
+        DEFAULT: "var(--radius)",
+        md: "var(--radius)",
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        xl: "var(--radius)",
+        "2xl": "var(--radius)",
+        "3xl": "var(--radius)",
+        sm: "calc(var(--radius) - 2px)",
       },
       keyframes: {
         "accordion-down": {

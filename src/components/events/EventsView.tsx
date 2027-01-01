@@ -30,7 +30,7 @@ export const EventsView = ({ events, organizationId }: EventsViewProps) => {
   return (
     <div className="space-y-6">
       <div className="flex justify-start">
-        <div className="inline-flex rounded-none bg-foreground/5 p-1">
+        <div className="inline-flex rounded-md bg-foreground/5 p-1">
           {(["list", "calendar"] as const).map((v) => {
             const Icon = v === "list" ? List : CalendarDays;
             return (
@@ -39,7 +39,7 @@ export const EventsView = ({ events, organizationId }: EventsViewProps) => {
                 type="button"
                 onClick={() => setView(v)}
                 aria-pressed={view === v}
-                className={`flex items-center gap-2 rounded-none px-4 py-1.5 text-sm transition-colors ${view === v
+                className={`flex items-center gap-2 rounded-sm px-4 py-1.5 text-sm transition-colors ${view === v
                   ? "bg-accent-violet text-accent-violet-foreground font-bold shadow-sm"
                   : "font-medium text-muted-foreground hover:text-foreground"
                   }`}
