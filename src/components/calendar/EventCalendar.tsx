@@ -59,7 +59,7 @@ function EventButton({
       onClick={() => onSelect(event)}
       title={event.name}
       className={cn(
-        "flex w-full items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-white transition-opacity hover:opacity-80",
+        "flex w-full items-center gap-1 rounded-none px-1 py-0.5 text-left text-xs text-white transition-opacity hover:opacity-80",
         blockColor,
         event.is_cancelled && "opacity-60 line-through",
       )}
@@ -72,12 +72,12 @@ function EventButton({
       )}
       <span className="truncate">{event.name}</span>
       {event.is_full && (
-        <span className="ml-auto shrink-0 rounded bg-black/25 px-1 text-[10px] uppercase">
+        <span className="ml-auto shrink-0 rounded-none bg-black/25 px-1 text-[10px] uppercase">
           Complet
         </span>
       )}
       {event.is_cancelled && (
-        <span className="ml-auto shrink-0 rounded bg-black/25 px-1 text-[10px] uppercase">
+        <span className="ml-auto shrink-0 rounded-none bg-black/25 px-1 text-[10px] uppercase">
           Annulé
         </span>
       )}
@@ -210,7 +210,7 @@ export function EventCalendar({
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        className="rounded px-1 py-0.5 text-left text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        className="rounded-none px-1 py-0.5 text-left text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         +{overflow} autre{overflow > 1 ? "s" : ""}
                       </button>

@@ -53,7 +53,7 @@ const EventFilters = ({
   // avant le paint) plutôt que par la valeur JS du thème, afin d'éviter le
   // flash « select blanc » au chargement avant le montage du composant.
   const triggerClass =
-    "rounded-full border-[#f3e0c7] bg-white text-[#1B263B] hover:bg-[#fff7e6] dark:border-white/15 dark:bg-white/10 dark:text-[#faf3ec] dark:hover:bg-white/15";
+    "rounded-none border-[#f3e0c7] bg-white text-[#1B263B] hover:bg-[#fff7e6] dark:border-white/15 dark:bg-white/10 dark:text-[#faf3ec] dark:hover:bg-white/15";
   const labelClass = "text-[#1B263B] dark:text-[#faf3ec]";
 
   return (
@@ -91,7 +91,7 @@ const EventFilters = ({
           variant="ghost"
           size="sm"
           onClick={onReset}
-          className={`gap-1 rounded-full ${labelClass}`}
+          className={`gap-1 rounded-none ${labelClass}`}
         >
           <X className="h-4 w-4" />
           Réinitialiser

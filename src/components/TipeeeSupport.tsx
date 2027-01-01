@@ -25,7 +25,7 @@ const TIPEEE_RED = "#d8485a";
 
 /** Pastille rouge de marque, partagée par le CTA, le bouton header et le clone animé. */
 const PILL_CLASSES =
-  "inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d8485a] px-4 py-1.5 text-sm font-semibold text-white shadow-sm whitespace-nowrap transition-colors hover:bg-[#c23d4e] focus:outline-none focus:ring-2 focus:ring-[#d8485a]/60";
+  "inline-flex items-center justify-center gap-1.5 rounded-none bg-[#d8485a] px-4 py-1.5 text-sm font-semibold text-white shadow-sm whitespace-nowrap transition-colors hover:bg-[#c23d4e] focus:outline-none focus:ring-2 focus:ring-[#d8485a]/60";
 
 const PILL_CONTENT = (
   <>
@@ -173,7 +173,7 @@ export const TipeeeProvider = ({ children }: { children: ReactNode }) => {
           onTransitionEnd={(e) => {
             if (e.propertyName === "transform") finishFlight();
           }}
-          className="fixed z-[60] inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d8485a] px-4 py-1.5 text-sm font-semibold text-white shadow-md whitespace-nowrap pointer-events-none"
+          className="fixed z-[60] inline-flex items-center justify-center gap-1.5 rounded-none bg-[#d8485a] px-4 py-1.5 text-sm font-semibold text-white shadow-md whitespace-nowrap pointer-events-none"
           style={{ left: 0, top: 0, transformOrigin: "top left", willChange: "transform" }}
         >
           {PILL_CONTENT}
@@ -193,7 +193,7 @@ export const TipeeeProvider = ({ children }: { children: ReactNode }) => {
               type="button"
               onClick={() => setEmbedOpen(false)}
               aria-label="Fermer le soutien Tipeee"
-              className="absolute right-2 top-2 z-10 rounded-full bg-black/60 p-1 text-white hover:bg-black/80"
+              className="absolute right-2 top-2 z-10 rounded-none bg-black/60 p-1 text-white hover:bg-black/80"
             >
               <X size={16} />
             </button>
@@ -269,7 +269,7 @@ export const TipeeeBanner = () => {
         type="button"
         onClick={handleClose}
         aria-label="Masquer le bandeau de soutien"
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 opacity-60 transition-opacity hover:opacity-100"
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-1 opacity-60 transition-opacity hover:opacity-100"
       >
         <X size={16} />
       </button>
