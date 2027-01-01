@@ -5,13 +5,10 @@ import {
   searchEvents,
   searchEventsSchema,
 } from "@/lib/mcp/events";
+import { asText } from "@/lib/mcp/result";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-const asText = (value: unknown) => ({
-  content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
-});
 
 /**
  * Serveur MCP public. Il a les mêmes droits qu'un visiteur anonyme : lire

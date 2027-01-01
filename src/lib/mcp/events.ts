@@ -1,12 +1,14 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import type { Database } from "@/integrations/supabase/types";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEPARTMENTS } from "@/lib/departments";
 import { eventSlug, formatCityName, formatPrice, slugify } from "@/lib/utils";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://ephemeride.link";
-const MAX_EVENTS_PER_CALL = 30;
+export const MAX_EVENTS_PER_CALL = 30;
 const MAX_SEARCH_RESULTS = 100;
 
 const departmentCodes = new Set(DEPARTMENTS.map((d) => d.code));
@@ -23,15 +25,15 @@ const time = z
   .string()
   .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Format attendu : HH:MM");
 
-const httpUrl = z
+export const httpUrl = z
   .url({ protocol: /^https?$/, error: "URL http(s) attendue" })
   .max(2000);
 
-const department = z
+export const department = z
   .string()
   .refine((code) => departmentCodes.has(code), "Code de département inconnu");
 
-const shortText = z.string().trim().min(1).max(200);
+export const shortText = z.string().trim().min(1).max(200);
 
 export const searchEventsSchema = z.object({
   from: isoDate.optional().describe("Premier jour inclus, AAAA-MM-JJ. Par défaut : aujourd'hui."),
@@ -41,7 +43,7 @@ export const searchEventsSchema = z.object({
   query: shortText.optional().describe("Texte recherché dans le nom de l'événement"),
 });
 
-const proposedEventSchema = z.object({
+export const eventInputSchema = z.object({
   name: shortText.describe("Nom de l'événement, ex : Don du sang"),
   date: isoDate.describe("Jour de l'événement, AAAA-MM-JJ"),
   start_time: time.describe("Heure de début à Paris, HH:MM"),
@@ -63,7 +65,7 @@ const proposedEventSchema = z.object({
 
 export const proposeEventsSchema = z.object({
   events: z
-    .array(proposedEventSchema)
+    .array(eventInputSchema)
     .min(1)
     .max(MAX_EVENTS_PER_CALL)
     .describe("Un élément par date : une collecte sur deux jours donne deux éléments."),
@@ -71,18 +73,19 @@ export const proposeEventsSchema = z.object({
 });
 
 type SearchInput = z.infer<typeof searchEventsSchema>;
-type ProposedEvent = z.infer<typeof proposedEventSchema>;
+export type EventInput = z.infer<typeof eventInputSchema>;
 type ProposeInput = z.infer<typeof proposeEventsSchema>;
 
-type ProposalResult = {
+export type EventResult = {
+  id?: string;
   name: string;
   start_at: string;
-  result: "proposed" | "duplicate" | "error";
+  result: "proposed" | "published" | "duplicate" | "error";
   message?: string;
 };
 
 /** Jour courant à Paris : le serveur tourne en UTC. */
-function todayInParis(): string {
+export function todayInParis(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 }
 
@@ -102,7 +105,7 @@ function escapeLike(value: string): string {
  * la même page retombe sur le même id : la clé primaire refuse alors le doublon,
  * même si l'événement est encore en attente et donc illisible en anonyme.
  */
-function stableEventId(event: ProposedEvent, startAt: string): string {
+function stableEventId(event: EventInput, startAt: string): string {
   const key = [startAt, slugify(event.city), event.url ?? slugify(event.name)].join("|");
   const hex = createHash("sha256").update(`ephemeride:${key}`).digest("hex");
   // Forme d'UUID v8 (RFC 9562) : contenu libre, version et variante fixées.
@@ -135,8 +138,40 @@ export async function searchEvents(input: SearchInput) {
   };
 }
 
-async function proposeEvent(event: ProposedEvent, proposerName: string): Promise<ProposalResult> {
-  const supabase = createServerSupabase();
+/** Événement déjà publié au même horaire, dans la même commune et au même lieu, nom ou lien. */
+async function findPublishedDuplicate(
+  supabase: SupabaseClient<Database>,
+  event: EventInput,
+  startAt: string,
+) {
+  const { data, error } = await supabase
+    .from("events")
+    .select("name, location_place, location_city, url")
+    .eq("status", "accepted")
+    .eq("start_at", startAt);
+  if (error) throw new Error(error.message);
+
+  return data.find(
+    (other) =>
+      slugify(other.location_city) === slugify(event.city) &&
+      (slugify(other.name) === slugify(event.name) ||
+        (!!event.place && slugify(other.location_place) === slugify(event.place)) ||
+        (!!event.url && other.url === event.url)),
+  );
+}
+
+/**
+ * Insère un événement après contrôle de la date et des doublons. Le client
+ * fourni porte les droits : anonyme pour une proposition, compte pour un admin.
+ */
+export async function insertEvent(
+  supabase: SupabaseClient<Database>,
+  event: EventInput,
+  extra: Pick<
+    Database["public"]["Tables"]["events"]["Insert"],
+    "createdby" | "organization_id"
+  > & { status: "pending" | "accepted" },
+): Promise<EventResult> {
   const startAt = `${event.date}T${event.start_time}:00`;
   const base = { name: event.name, start_at: startAt };
 
@@ -145,32 +180,23 @@ async function proposeEvent(event: ProposedEvent, proposerName: string): Promise
   }
 
   if (!event.force) {
-    // Même horaire, puis même commune et même lieu, nom ou lien.
-    const { data, error } = await supabase
-      .from("events")
-      .select("name, location_place, location_city, url")
-      .eq("status", "accepted")
-      .eq("start_at", startAt);
-    if (error) return { ...base, result: "error", message: error.message };
-
-    const same = data.find(
-      (other) =>
-        slugify(other.location_city) === slugify(event.city) &&
-        (slugify(other.name) === slugify(event.name) ||
-          (!!event.place && slugify(other.location_place) === slugify(event.place)) ||
-          (!!event.url && other.url === event.url)),
-    );
-    if (same) {
-      return { ...base, result: "duplicate", message: `Déjà dans l'agenda : « ${same.name} ».` };
+    try {
+      const same = await findPublishedDuplicate(supabase, event, startAt);
+      if (same) {
+        return { ...base, result: "duplicate", message: `Déjà dans l'agenda : « ${same.name} ».` };
+      }
+    } catch (error) {
+      return { ...base, result: "error", message: (error as Error).message };
     }
   }
 
   const endDate =
     event.end_time && event.end_time < event.start_time ? nextDay(event.date) : event.date;
+  const id = event.force ? randomUUID() : stableEventId(event, startAt);
 
   // Pas de `.select()` : une proposition en attente n'est pas relue en anonyme.
   const { error } = await supabase.from("events").insert({
-    id: event.force ? randomUUID() : stableEventId(event, startAt),
+    id,
     name: event.name,
     start_at: startAt,
     end_at: event.end_time ? `${endDate}T${event.end_time}:00` : null,
@@ -181,24 +207,35 @@ async function proposeEvent(event: ProposedEvent, proposerName: string): Promise
     audience: event.audience ?? null,
     url: event.url ?? null,
     ticketing_url: event.ticketing_url ?? null,
-    status: "pending",
-    createdby: { name: proposerName, email: "" },
+    ...extra,
   });
 
   if (error?.code === "23505") {
-    return { ...base, result: "duplicate", message: "Déjà proposé (en attente, accepté ou refusé)." };
+    return {
+      ...base,
+      id,
+      result: "duplicate",
+      message: "Déjà proposé (en attente, accepté ou refusé).",
+    };
   }
   if (error) return { ...base, result: "error", message: error.message };
-  return { ...base, result: "proposed" };
+  return { ...base, id, result: extra.status === "accepted" ? "published" : "proposed" };
 }
 
 export async function proposeEvents(input: ProposeInput) {
   const proposerName = input.proposer_name ? `${input.proposer_name} (via MCP)` : "Agent MCP";
-  const results: ProposalResult[] = [];
+  const supabase = createServerSupabase();
+  const results: EventResult[] = [];
   // En série : deux éléments identiques du même lot doivent se voir.
-  for (const event of input.events) results.push(await proposeEvent(event, proposerName));
+  for (const event of input.events) {
+    const { id: _id, ...result } = await insertEvent(supabase, event, {
+      status: "pending",
+      createdby: { name: proposerName, email: "" },
+    });
+    results.push(result);
+  }
 
-  const count = (result: ProposalResult["result"]) =>
+  const count = (result: EventResult["result"]) =>
     results.filter((r) => r.result === result).length;
   return {
     proposed: count("proposed"),

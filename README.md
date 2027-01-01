@@ -72,6 +72,29 @@ Exemple de demande :
 
 > Lis https://dondesang.efs.sante.fr/trouver-une-collecte?ville=44190 et propose chaque prochaine collecte à Éphéméride, avec le lien de la collecte.
 
+### Administration
+
+`/api/mcp/admin` demande de **se connecter avec son compte Éphéméride**. Il reprend les droits du dashboard : un super admin gère tout, les autres comptes gèrent les événements de leurs organisations. Outils :
+
+- `search_events` : cherche dans les événements publiés ;
+- `list_organizations` : organisations administrées par le compte ;
+- `create_events` : publie directement, sans validation ;
+- `list_pending_events` : propositions en attente ;
+- `review_events` : accepte ou refuse des propositions ;
+- `update_event` : corrige un événement, ou le marque complet ou annulé.
+
+Publier ou accepter un événement alerte les abonnés, comme depuis le dashboard.
+
+La connexion passe par le serveur OAuth 2.1 de Supabase Auth, à activer une fois :
+
+1. Supabase → _Authentication_ → _URL Configuration_ : vérifier que _Site URL_ est l'adresse de production ;
+2. Supabase → _Authentication_ → _OAuth Server_ : activer le serveur, avec `/oauth/consent` comme _Authorization Path_ ;
+3. au même endroit, activer _Dynamic Client Registration_ pour que Claude s'enregistre seul. Sinon, créer un client OAuth avec l'URL de retour `https://claude.ai/api/mcp/auth_callback`, puis saisir son identifiant et son secret dans le connecteur.
+
+En auto-hébergé, les mêmes réglages passent par les [variables d'environnement de GoTrue](https://supabase.com/docs/guides/self-hosting/self-hosted-oauth-server).
+
+Connexion : même procédure que plus haut, avec l'adresse `https://ephemeride.link/api/mcp/admin` et une authentification OAuth.
+
 ## Types Supabase
 
 ```sh
