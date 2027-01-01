@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { DEPARTMENTS } from "@/lib/departments";
+import { AVAILABLE_DEPARTMENTS, DEPARTMENTS } from "@/lib/departments";
 import { strictInput } from "@/lib/mcp/input";
 import { MAX_COVERS_PER_CALL, importCovers, type CoverResult } from "@/lib/mcp/covers";
 import { eventSlug, formatCityName, formatPrice, slugify } from "@/lib/utils";
@@ -14,6 +14,7 @@ export const MAX_EVENTS_PER_CALL = 30;
 const MAX_SEARCH_RESULTS = 100;
 
 const departmentCodes = new Set(DEPARTMENTS.map((d) => d.code));
+const availableCodes = AVAILABLE_DEPARTMENTS.map((d) => d.code);
 
 const isoDate = z
   .string()
@@ -34,6 +35,12 @@ export const httpUrl = z
 export const department = z
   .string()
   .refine((code) => departmentCodes.has(code), "Code de département inconnu");
+
+/** Département saisi pour un événement : limité à ceux que propose l'instance. */
+export const availableDepartment = department.refine(
+  (code) => availableCodes.includes(code),
+  `Département non couvert par cet agenda. Codes acceptés : ${availableCodes.join(", ")}`,
+);
 
 export const coverImage = httpUrl.describe(
   "Affiche : lien direct vers l'image (pas vers la page), copiée sur le site, ou cover_image donné par create_cover_upload.",
@@ -58,7 +65,7 @@ export const eventInputSchema = strictInput({
     .describe("Heure de fin à Paris, HH:MM. Si elle précède l'heure de début, la fin est le lendemain."),
   place: shortText.optional().describe("Nom du lieu, ex : Espace Bellevue"),
   city: shortText.describe("Commune, ex : Gétigné"),
-  department: department.describe("Code du département, ex : 44"),
+  department: availableDepartment.describe("Code du département, ex : 44"),
   price: shortText.optional().describe("Ex : gratuit, 5-8€, prix libre"),
   audience: shortText.optional().describe("Public visé, ex : tout public"),
   url: httpUrl.optional().describe("Page source de l'événement, la plus précise possible"),
