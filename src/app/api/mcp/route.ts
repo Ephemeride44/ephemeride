@@ -13,7 +13,7 @@ import {
 } from "@/lib/mcp/admin";
 import { getAdminAccess, verifyToken, type AdminAccess } from "@/lib/mcp/auth";
 import { createCoverUpload, createCoverUploadSchema } from "@/lib/mcp/covers";
-import { searchEvents, searchEventsSchema } from "@/lib/mcp/events";
+import { listCategories, searchEvents, searchEventsSchema } from "@/lib/mcp/events";
 import { asText } from "@/lib/mcp/result";
 
 export const runtime = "nodejs";
@@ -40,6 +40,17 @@ const handler = createMcpHandler(
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
       async (input) => asText(await searchEvents(input)),
+    );
+
+    server.registerTool(
+      "list_categories",
+      {
+        title: "Lister les catégories",
+        description:
+          "Liste les catégories d'événements acceptées. À consulter avant de renseigner categories.",
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      async () => asText(await listCategories()),
     );
 
     server.registerTool(

@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { categoryNames, fetchCategories } from "@/lib/categories";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { AVAILABLE_DEPARTMENTS, DEPARTMENTS } from "@/lib/departments";
 import { strictInput } from "@/lib/mcp/input";
@@ -48,6 +49,11 @@ export const coverImage = httpUrl.describe(
 
 export const shortText = z.string().trim().min(1).max(200);
 
+export const categoryList = z
+  .array(shortText)
+  .max(20)
+  .describe("Une ou plusieurs catégories, par leur nom exact donné par list_categories.");
+
 export const searchEventsSchema = strictInput({
   from: isoDate.optional().describe("Premier jour inclus, AAAA-MM-JJ. Par défaut : aujourd'hui."),
   to: isoDate.optional().describe("Dernier jour inclus, AAAA-MM-JJ."),
@@ -68,6 +74,7 @@ export const eventInputSchema = strictInput({
   department: availableDepartment.describe("Code du département, ex : 44"),
   price: shortText.optional().describe("Ex : gratuit, 5-8€, prix libre"),
   audience: shortText.optional().describe("Public visé, ex : tout public"),
+  categories: categoryList.optional(),
   url: httpUrl.optional().describe("Page source de l'événement, la plus précise possible"),
   ticketing_url: httpUrl.optional().describe("Lien de billetterie"),
   cover_image: coverImage.optional(),
@@ -116,6 +123,40 @@ function nextDay(date: string): string {
   return day.toISOString().slice(0, 10);
 }
 
+export async function listCategories() {
+  const categories = await fetchCategories(createServerSupabase());
+  return { categories: categories.map(({ name }) => name) };
+}
+
+/** Ids des catégories nommées. Refuse un nom inconnu en listant ceux acceptés. */
+export async function resolveCategories(
+  supabase: SupabaseClient<Database>,
+  names: string[],
+): Promise<Map<string, string>> {
+  if (names.length === 0) return new Map();
+  const categories = await fetchCategories(supabase);
+  const idBySlug = new Map(categories.map(({ id, name }) => [slugify(name), id]));
+  const unknown = [...new Set(names.filter((name) => !idBySlug.has(slugify(name))))];
+  if (unknown.length > 0) {
+    throw new Error(
+      `Catégorie inconnue : ${unknown.join(", ")}. Catégories acceptées : ${categories.map(({ name }) => name).join(", ")}. Rien n'a été enregistré.`,
+    );
+  }
+  return new Map(names.map((name) => [name, idBySlug.get(slugify(name))!]));
+}
+
+/** Remplace les ids de catégories des événements par leurs noms. */
+export async function withCategoryNames<T extends { category_ids: string[] }>(
+  supabase: SupabaseClient<Database>,
+  events: T[],
+) {
+  const categories = await fetchCategories(supabase);
+  return events.map(({ category_ids, ...event }) => ({
+    ...event,
+    categories: categoryNames(categories, category_ids),
+  }));
+}
+
 /** Neutralise les jokers de LIKE dans une saisie. */
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
@@ -138,7 +179,7 @@ export async function searchEvents(input: SearchInput) {
   let query = supabase
     .from("events")
     .select(
-      "id, name, start_at, end_at, location_place, location_city, location_department, price, audience, url, cover_url, is_full, is_cancelled",
+      "id, name, start_at, end_at, location_place, location_city, location_department, price, audience, category_ids, url, cover_url, is_full, is_cancelled",
     )
     .eq("status", "accepted")
     .gte("start_at", input.from ?? todayInParis());
@@ -151,7 +192,7 @@ export async function searchEvents(input: SearchInput) {
   if (error) throw new Error(`Lecture de l'agenda impossible : ${error.message}`);
 
   return {
-    events: data.map((event) => ({
+    events: (await withCategoryNames(supabase, data)).map((event) => ({
       ...event,
       page: `${SITE_URL}/evenement/${eventSlug(event)}`,
     })),
@@ -192,6 +233,7 @@ export async function insertEvent(
     Database["public"]["Tables"]["events"]["Insert"],
     "createdby" | "organization_id"
   > & { status: "pending" | "accepted" },
+  categoryIds: Map<string, string>,
   cover?: CoverResult,
 ): Promise<EventResult> {
   const startAt = `${event.date}T${event.start_time}:00`;
@@ -227,6 +269,7 @@ export async function insertEvent(
     location_department: event.department,
     price: event.price ? formatPrice(event.price) : null,
     audience: event.audience ?? null,
+    category_ids: event.categories?.map((name) => categoryIds.get(name)!),
     url: event.url ?? null,
     ticketing_url: event.ticketing_url ?? null,
     cover_url: cover && "url" in cover ? cover.url : null,
@@ -254,6 +297,10 @@ export async function insertEvent(
 export async function proposeEvents(input: ProposeInput) {
   const proposerName = input.proposer_name ? `${input.proposer_name} (via MCP)` : "Agent MCP";
   const supabase = createServerSupabase();
+  const categoryIds = await resolveCategories(
+    supabase,
+    input.events.flatMap((event) => event.categories ?? []),
+  );
   const covers = await importCovers(supabase, input.events.map((event) => event.cover_image));
   const results: EventResult[] = [];
   // En série : deux éléments identiques du même lot doivent se voir.
@@ -262,6 +309,7 @@ export async function proposeEvents(input: ProposeInput) {
       supabase,
       event,
       { status: "pending", createdby: { name: proposerName, email: "" } },
+      categoryIds,
       covers.get(event.cover_image ?? ""),
     );
     results.push(result);

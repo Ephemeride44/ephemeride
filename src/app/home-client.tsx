@@ -18,6 +18,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { EVENT_SELECT } from "@/lib/eventSelect";
 import { CalendarDays, List, Plus, SlidersHorizontal } from "lucide-react";
 import { cn, formatFrDateLabel, formatFrTime, getEventStart } from "@/lib/utils";
+import { useCategories } from "@/hooks/use-categories";
+import type { Category } from "@/lib/categories";
 import { useDragToClose } from "@/hooks/use-drag-to-close";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryState } from "nuqs";
@@ -38,9 +40,31 @@ interface HomeClientProps {
   initialEvents: AnyEvent[];
   lastUpdatedAt: string | null;
   filterOptions: Record<string, string[]>;
+  initialCategories: Category[];
 }
 
-const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientProps) => {
+const HomeClient = ({
+  initialEvents,
+  lastUpdatedAt,
+  filterOptions,
+  initialCategories,
+}: HomeClientProps) => {
+  // Une liste vide peut venir d'une lecture en échec côté serveur : la relire.
+  const categories = useCategories(initialCategories.length ? initialCategories : undefined);
+  // Catégories utilisées, dans l'ordre de la liste plutôt que celui des ids.
+  const orderedFilterOptions = useMemo(
+    () => ({
+      ...filterOptions,
+      category: categories
+        .filter(({ id }) => filterOptions.category?.includes(id))
+        .map(({ id }) => id),
+    }),
+    [filterOptions, categories],
+  );
+  const filterLabels = useMemo(
+    () => ({ category: Object.fromEntries(categories.map(({ id, name }) => [id, name])) }),
+    [categories],
+  );
   const [events, setEvents] = useState<AnyEvent[]>(initialEvents);
   const [pastEvents, setPastEvents] = useState<AnyEvent[]>([]);
   const [isPastEventsLoaded, setIsPastEventsLoaded] = useState(false);
@@ -309,7 +333,8 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
           <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
           <div className="mb-4 text-center font-display text-lg font-bold">Filtres</div>
           <EventFilters
-            options={filterOptions}
+            options={orderedFilterOptions}
+            optionLabels={filterLabels}
             values={filterValues}
             onChange={handleFilterChange}
             onReset={handleFilterReset}
@@ -479,7 +504,8 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
                 Sur mobile, ils sont accessibles via le tiroir du menu du bas. */}
             <div className="hidden md:block">
               <EventFilters
-                options={filterOptions}
+                options={orderedFilterOptions}
+                optionLabels={filterLabels}
                 values={filterValues}
                 onChange={handleFilterChange}
                 onReset={handleFilterReset}

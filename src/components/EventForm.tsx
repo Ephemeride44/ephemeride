@@ -32,6 +32,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import RecurrenceFields from "@/components/RecurrenceFields";
 import type { RecurrenceRule, RecurringSharedFields } from "@/lib/recurrence";
+import CategoryPicker from "@/components/CategoryPicker";
 import DepartmentSelect from "@/components/DepartmentSelect";
 import { getLastDepartment, rememberLastDepartment } from "@/lib/departments";
 
@@ -55,6 +56,7 @@ type EventFormValues = {
   theme_id?: string | null;
   cover_url?: string | null;
   organization_id?: string | null;
+  category_ids?: string[];
   is_full?: boolean;
   is_cancelled?: boolean;
 };
@@ -458,6 +460,7 @@ const EventForm = ({ event, onSave, onCancel, showValidationActions, themes, the
       theme_id: currentFormData.theme_id || null,
       cover_url: cover_url || null,
       organization_id,
+      ...(currentFormData.category_ids?.length ? { category_ids: currentFormData.category_ids } : {}),
       is_full: !!currentFormData.is_full,
       is_cancelled: !!currentFormData.is_cancelled,
     };
@@ -607,6 +610,12 @@ const EventForm = ({ event, onSave, onCancel, showValidationActions, themes, the
                   </Select>
                 </div>
               </div>
+
+              <CategoryPicker
+                value={formData.category_ids ?? []}
+                onChange={(category_ids) => setFormData(prev => ({ ...prev, category_ids }))}
+                theme={theme}
+              />
 
               {/* Sélecteur d'organisation - visible si super admin ou plusieurs organisations */}
               {(isSuperAdmin || organizations.length > 1) && (

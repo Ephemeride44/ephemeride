@@ -116,7 +116,7 @@ const AdminCalendar = () => {
 
       <Dialog open={showForm} onOpenChange={setShowForm}>
         <DialogContent
-          className={`w-3/4 max-w-4xl mx-auto ${
+          className={`w-3/4 max-w-4xl mx-auto max-h-[90vh] overflow-y-auto ${
             theme === "light"
               ? "bg-[#f8f8f6] text-ephemeride border-none"
               : "bg-ephemeride-light text-ephemeride-foreground border-none"

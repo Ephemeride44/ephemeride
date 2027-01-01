@@ -1,8 +1,8 @@
 /**
  * Système de filtres générique et extensible pour la liste d'événements.
  *
- * Les filtres sont appliqués **côté serveur** (sur la requête Supabase) et leur
- * état est porté par l'**URL** (query params), afin d'être partageables et
+ * Les filtres sont appliqués dans le navigateur, sur les événements chargés, et
+ * leur état est porté par l'**URL** (query params), afin d'être partageables et
  * compatibles avec la navigation arrière/avant.
  *
  * Pour ajouter un nouveau filtre (ville, public, prix, etc.), il suffit
@@ -22,7 +22,7 @@ export type FilterValues = Record<string, string>;
 export interface FilterDefinition {
   /** Clé unique du filtre (utilisée dans l'état ET comme nom de query param). */
   key: string;
-  /** Colonne de la table `events` sur laquelle filtrer / lister les options. */
+  /** Colonne de `events` à filtrer. Si c'est un tableau, une valeur commune suffit. */
   column: string;
   /** Libellé affiché au-dessus du contrôle. */
   label: string;
@@ -43,6 +43,13 @@ export const eventFilterDefinitions: FilterDefinition[] = [
     allLabel: "Tous les départements",
     formatOption: (value) => formatDepartment(value),
     compareOptions: (a, b) => a.localeCompare(b, "fr", { numeric: true }),
+  },
+  {
+    // Valeurs : ids de catégories. Libellés et ordre viennent de la table `categories`.
+    key: "category",
+    column: "category_ids",
+    label: "Catégorie",
+    allLabel: "Toutes les catégories",
   },
   // Le filtre par commune est désactivé tant que les valeurs `location_city`
   // ne sont pas normalisées (saisie libre → doublons/casse). À réactiver une
@@ -86,23 +93,6 @@ export const writeFilterParams = (
   }, {});
 
 /**
- * Applique les filtres actifs à une requête Supabase (PostgrestFilterBuilder).
- * Typé de façon générique pour rester agnostique du type exact de la requête.
- */
-export const applyFiltersToQuery = <T extends { eq: (column: string, value: string) => T }>(
-  query: T,
-  values: FilterValues,
-  definitions: FilterDefinition[] = eventFilterDefinitions,
-): T =>
-  definitions.reduce((q, def) => {
-    const selected = values[def.key];
-    if (selected && selected !== ALL_VALUE) {
-      return q.eq(def.column, selected);
-    }
-    return q;
-  }, query);
-
-/**
  * Applique les filtres actifs à une liste d'événements DÉJÀ chargée (côté client).
  * Utilisé sur la home en ISR : les événements sont récupérés côté serveur puis
  * filtrés dans le navigateur sans nouvelle requête (filtrage instantané).
@@ -116,7 +106,9 @@ export const applyFiltersToEvents = <T extends Record<string, unknown>>(
     definitions.every((def) => {
       const selected = values[def.key];
       if (!selected || selected === ALL_VALUE) return true;
-      return String(event[def.column] ?? "") === selected;
+      const value = event[def.column];
+      if (Array.isArray(value)) return value.includes(selected);
+      return String(value ?? "") === selected;
     }),
   );
 

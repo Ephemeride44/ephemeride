@@ -75,6 +75,7 @@ const AdminDashboard = () => {
     location_department: '',
     price: '',
     audience: '',
+    category_ids: [],
     url: '',
     emoji: '',
     cover_url: null,
@@ -428,6 +429,7 @@ const AdminDashboard = () => {
           theme_id: eventData.theme_id || null,
           cover_url: eventData.cover_url || null,
           organization_id: organizationId,
+          category_ids: eventData.category_ids,
           updated_at: new Date().toISOString(),
           status: "accepted",
         })
@@ -741,7 +743,7 @@ const AdminDashboard = () => {
         <EventsTable events={acceptedEvents} onEdit={handleEditEvent} onDelete={confirmDeleteEvent} onDeleteSeries={confirmDeleteSeries} onDuplicate={handleDuplicateEvent} />
         <EventsPagination page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
         <Dialog open={showForm} onOpenChange={setShowForm}>
-          <DialogContent className={`w-3/4 max-w-4xl mx-auto ${theme === 'light' ? 'bg-[#f8f8f6] text-ephemeride border-none' : 'bg-ephemeride-light text-ephemeride-foreground border-none'}`} >
+          <DialogContent className={`w-3/4 max-w-4xl mx-auto max-h-[90vh] overflow-y-auto ${theme === 'light' ? 'bg-[#f8f8f6] text-ephemeride border-none' : 'bg-ephemeride-light text-ephemeride-foreground border-none'}`} >
             <DialogHeader>
               <DialogTitle>{duplicateMode ? "Dupliquer un événement" : currentEvent ? (currentEvent.status === 'pending' ? "Valider une proposition" : "Modifier l'événement") : "Ajouter un événement"}</DialogTitle>
             </DialogHeader>

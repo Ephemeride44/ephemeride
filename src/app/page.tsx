@@ -4,6 +4,7 @@ import {
   getUpcomingEvents,
   getLastUpdatedAt,
   getFilterOptions,
+  getCategories,
 } from "@/lib/queries";
 
 // ISR : la home publique est régénérée au plus tard toutes les heures
@@ -11,10 +12,11 @@ import {
 export const revalidate = 3600;
 
 export default async function HomePage() {
-  const [events, lastUpdatedAt, filterOptions] = await Promise.all([
+  const [events, lastUpdatedAt, filterOptions, categories] = await Promise.all([
     getUpcomingEvents(),
     getLastUpdatedAt(),
     getFilterOptions(),
+    getCategories(),
   ]);
 
   return (
@@ -25,6 +27,7 @@ export default async function HomePage() {
         initialEvents={events}
         lastUpdatedAt={lastUpdatedAt}
         filterOptions={filterOptions}
+        initialCategories={categories}
       />
     </Suspense>
   );

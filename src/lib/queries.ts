@@ -5,6 +5,7 @@ import {
   eventFilterDefinitions,
   sortFilterOptions,
 } from '@/lib/eventFilters';
+import { fetchCategories, type Category } from '@/lib/categories';
 import type { Database } from '@/integrations/supabase/types';
 import { EVENT_SELECT, type EventOrganization } from '@/lib/eventSelect';
 
@@ -59,6 +60,16 @@ export async function getLastUpdatedAt(): Promise<string | null> {
   return data?.[0]?.updated_at ?? null;
 }
 
+/** Catégories d'événements, dans l'ordre d'affichage. */
+export async function getCategories(): Promise<Category[]> {
+  try {
+    return await fetchCategories(createServerSupabase());
+  } catch (error) {
+    console.error('[queries] getCategories:', (error as Error).message);
+    return [];
+  }
+}
+
 /** Options disponibles pour chaque filtre (valeurs distinctes), côté public. */
 export async function getFilterOptions(): Promise<Record<string, string[]>> {
   const supabase = createServerSupabase();
@@ -67,18 +78,22 @@ export async function getFilterOptions(): Promise<Record<string, string[]>> {
       const { data, error } = await supabase
         .from('events')
         .select(definition.column)
-        .eq('status', 'accepted');
+        .eq('status', 'accepted')
+        // Réponse plafonnée par l'API : garder les événements les plus récents.
+        .order('start_at', { ascending: false, nullsFirst: false });
 
       if (error) {
         console.error(`[queries] getFilterOptions(${definition.key}):`, error.message);
         return [definition.key, [] as string[]] as const;
       }
 
-      const rows = (data ?? []) as Array<Record<string, string | null>>;
+      const rows = (data ?? []) as unknown as Array<
+        Record<string, string | string[] | null>
+      >;
       const values = Array.from(
         new Set(
           rows
-            .map((row) => row[definition.column])
+            .flatMap((row) => row[definition.column])
             .filter((v): v is string => v != null && String(v).trim() !== '')
             .map((v) => String(v).trim()),
         ),

@@ -20,6 +20,8 @@ import { X } from "lucide-react";
 interface EventFiltersProps {
   /** Options disponibles par filtre (clé de filtre → valeurs), chargées en amont. */
   options: Record<string, string[]>;
+  /** Libellés des options dont la valeur est un id (clé de filtre → id → libellé). */
+  optionLabels?: Record<string, Record<string, string>>;
   /** Valeurs de filtre courantes. */
   values: FilterValues;
   /** Appelé à chaque modification d'un filtre. */
@@ -32,6 +34,7 @@ interface EventFiltersProps {
 
 const EventFilters = ({
   options,
+  optionLabels,
   values,
   onChange,
   onReset,
@@ -76,9 +79,9 @@ const EventFilters = ({
               <SelectItem value={ALL_VALUE}>{definition.allLabel}</SelectItem>
               {opts.map((option) => (
                 <SelectItem key={option} value={option}>
-                  {definition.formatOption
-                    ? definition.formatOption(option)
-                    : option}
+                  {optionLabels?.[definition.key]?.[option] ??
+                    definition.formatOption?.(option) ??
+                    option}
                 </SelectItem>
               ))}
             </SelectContent>

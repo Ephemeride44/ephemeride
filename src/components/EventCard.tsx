@@ -15,6 +15,7 @@ import { useUserRoleContext } from "@/components/UserRoleProvider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { useState, useEffect } from "react";
+import CategoryBadges from "@/components/CategoryBadges";
 import EventForm from "@/components/EventForm";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -327,11 +328,16 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
           </div>
         )}
 
-        {/* Type d'événement - pilule (ne s'affiche que si audience n'est pas vide) */}
-        {event.audience && (
-          <span className={`inline-flex items-center rounded-sm px-2.5 py-1 text-xs font-medium uppercase tracking-wide ${theme === 'dark' ? 'bg-white/10 text-white/70' : 'bg-[#1B263B]/5 text-gray-600'}`}>
-            {event.audience}
-          </span>
+        {/* Catégories et public visé - pilules */}
+        {(event.category_ids?.length > 0 || event.audience) && (
+          <div className="flex flex-wrap items-center gap-2">
+            <CategoryBadges ids={event.category_ids} className="px-2.5 py-1 text-xs" />
+            {event.audience && (
+              <span className={`inline-flex items-center rounded-sm px-2.5 py-1 text-xs font-medium uppercase tracking-wide ${theme === 'dark' ? 'bg-white/10 text-white/70' : 'bg-[#1B263B]/5 text-gray-600'}`}>
+                {event.audience}
+              </span>
+            )}
+          </div>
         )}
 
         {/* Boutons billeterie et plus d'infos */}
