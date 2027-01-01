@@ -105,7 +105,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
 
   const card = (
     <div
-      className="flex overflow-hidden rounded-md border-0 shadow-sm bg-white dark:bg-ephemeride-light text-[#1B263B] dark:text-[#faf3ec]"
+      className="flex overflow-hidden rounded-md border-0 shadow-sm transition-all duration-200 hover:shadow-lg bg-white dark:bg-ephemeride-light text-[#1B263B] dark:text-[#faf3ec]"
       style={{ opacity: event.is_cancelled ? 0.62 : 1 }}
     >
       {/* Colonne média */}
