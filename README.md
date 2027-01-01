@@ -86,13 +86,20 @@ Exemple de demande :
 
 Publier ou accepter un événement alerte les abonnés, comme depuis le dashboard.
 
-La connexion passe par le serveur OAuth 2.1 de Supabase Auth, à activer une fois :
+La connexion passe par le serveur OAuth 2.1 de Supabase Auth, à activer une fois. L'instance est auto-hébergée : ces réglages n'apparaissent pas dans le Studio.
 
-1. Supabase → _Authentication_ → _URL Configuration_ : vérifier que _Site URL_ est l'adresse de production ;
-2. Supabase → _Authentication_ → _OAuth Server_ : activer le serveur, avec `/oauth/consent` comme _Authorization Path_ ;
-3. au même endroit, activer _Dynamic Client Registration_ pour que Claude s'enregistre seul. Sinon, créer un client OAuth avec l'URL de retour `https://claude.ai/api/mcp/auth_callback`, puis saisir son identifiant et son secret dans le connecteur.
+1. Ajouter au service `auth` (Coolify : `supabase-auth`, dans le fichier compose), puis redéployer :
 
-En auto-hébergé, les mêmes réglages passent par les [variables d'environnement de GoTrue](https://supabase.com/docs/guides/self-hosting/self-hosted-oauth-server).
+   ```yaml
+   - GOTRUE_OAUTH_SERVER_ENABLED=true
+   - GOTRUE_OAUTH_SERVER_AUTHORIZATION_PATH=/oauth/consent
+   - GOTRUE_OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION=true
+   ```
+
+2. Vérifier que `GOTRUE_SITE_URL` est l'adresse du site, et que `API_EXTERNAL_URL` vaut `<NEXT_PUBLIC_SUPABASE_URL>/auth/v1`.
+3. Ouvrir sans clé d'API, dans la passerelle (Kong ou Envoy), `/auth/v1/oauth/authorize`, `/auth/v1/oauth/token`, `/auth/v1/oauth/userinfo`, `/auth/v1/oauth/clients/register` et `/.well-known/oauth-authorization-server/auth/v1`. Les fichiers récents de Supabase contiennent déjà ces routes.
+
+Détails : [guide Supabase pour l'auto-hébergement](https://supabase.com/docs/guides/self-hosting/self-hosted-oauth-server).
 
 Connexion : même procédure que plus haut, avec l'adresse `https://ephemeride.link/api/mcp` et une authentification OAuth.
 
