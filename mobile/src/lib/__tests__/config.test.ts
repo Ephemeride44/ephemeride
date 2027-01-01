@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { loadConfig, parseConfig } from "@/lib/config";
 import { selectDepartments } from "@/lib/departments";
-import { idFromSlug } from "@/lib/text";
+import { idFromSlug, slugify } from "@/lib/text";
 
 const config = { supabaseUrl: "https://db.example.org", supabaseAnonKey: "clé", departments: ["44"] };
 const respond = (body: unknown) => {
@@ -33,6 +33,10 @@ it("signale un premier lancement hors ligne", async () => {
 it("propose tous les départements si la liste est vide", () => {
   expect(selectDepartments([]).length).toBeGreaterThan(90);
   expect(selectDepartments(["85", "44"]).map(({ code }) => code)).toEqual(["44", "85"]);
+});
+
+it("calcule les mêmes slugs que le site", () => {
+  expect(slugify(" Théâtre & Cinéma ")).toBe("theatre-cinema");
 });
 
 it("retrouve l'événement depuis l'adresse de sa page", () => {

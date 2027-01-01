@@ -40,16 +40,23 @@ describe("filtres", () => {
     event("b", "2027-01-30T10:00:00", { location_department: "44", category_ids: ["sport", "musique"] }),
   ];
 
-  it("cumule département et catégorie", () => {
+  it("cumule département et catégories", () => {
     expect(applyFilters(events, NO_FILTERS)).toHaveLength(2);
-    expect(applyFilters(events, { department: "44", category: "musique" }).map(({ id }) => id)).toEqual(["b"]);
-    expect(applyFilters(events, { department: "49", category: "sport" })).toEqual([]);
+    expect(applyFilters(events, { department: "44", categories: ["musique"] }).map(({ id }) => id)).toEqual(["b"]);
+    expect(applyFilters(events, { department: "49", categories: ["sport"] })).toEqual([]);
+  });
+
+  it("garde un événement qui a au moins une des catégories cochées", () => {
+    expect(applyFilters(events, { department: null, categories: ["sport", "danse"] }).map(({ id }) => id)).toEqual(["b"]);
+    expect(applyFilters(events, { department: null, categories: ["sport", "musique"] })).toHaveLength(2);
   });
 
   it("ne propose que les choix présents dans l'agenda", () => {
     const categories = ["sport", "musique", "danse"].map((id) => ({ id, name: id }));
     const options = filterOptions(events, categories);
     expect(options.department.map(({ value }) => value)).toEqual(["44", "49"]);
-    expect(options.category.map(({ value }) => value)).toEqual(["sport", "musique"]);
+    expect(options.categories.map(({ value }) => value)).toEqual(["sport", "musique"]);
+    // Une catégorie cochée reste proposée, pour pouvoir la décocher.
+    expect(filterOptions([], categories, ["danse"]).categories.map(({ value }) => value)).toEqual(["danse"]);
   });
 });

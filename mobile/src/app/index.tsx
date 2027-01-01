@@ -8,17 +8,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AgendaList } from "@/components/AgendaList";
 import { Calendar } from "@/components/Calendar";
+import { Chips } from "@/components/Chips";
 import { SelectField } from "@/components/SelectField";
 import { Sheet } from "@/components/Sheet";
 import { TipeeeBanner, useTipeeeUrl } from "@/components/TipeeeBanner";
-import { Avatar, Button, IconButton, Notice, Txt } from "@/components/ui";
+import { Avatar, Button, FieldLabel, IconButton, Notice, Txt } from "@/components/ui";
 import { ViewToggle, type AgendaView } from "@/components/ViewToggle";
 import { useCategories } from "@/hooks/useCategories";
+import { useCategoryFilter } from "@/hooks/useCategoryFilter";
 import { useNotifications } from "@/hooks/useNotifications";
 import { agendaRows, type AgendaRow } from "@/lib/agenda";
 import { fetchLastUpdate, fetchPastEvents, fetchUpcomingEvents } from "@/lib/api";
 import { formatUpdatedAt } from "@/lib/dates";
-import { applyFilters, filterOptions, hasFilters, NO_FILTERS, type Filters } from "@/lib/filters";
+import { applyFilters, filterOptions, hasFilters, type Filters } from "@/lib/filters";
 import { openLink, openSitePage } from "@/lib/links";
 import { avatarUrl, displayName, useSession } from "@/lib/session";
 import { radius, usePalette } from "@/lib/theme";
@@ -34,17 +36,20 @@ export default function HomeScreen() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<AgendaView>("list");
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pastOpen, setPastOpen] = useState(false);
 
   const upcoming = useQuery({ queryKey: ["events", "upcoming"], queryFn: () => fetchUpcomingEvents() });
   const past = useQuery({ queryKey: ["events", "past"], queryFn: fetchPastEvents, enabled: pastOpen });
   const lastUpdate = useQuery({ queryKey: ["events", "last-update"], queryFn: fetchLastUpdate });
-  const categories = useCategories();
+
+  const allCategories = useCategories();
+  const [categories, setCategories] = useCategoryFilter(allCategories);
+  const [department, setDepartment] = useState<string | null>(null);
+  const filters = useMemo<Filters>(() => ({ department, categories }), [department, categories]);
 
   const visible = useMemo(() => applyFilters(upcoming.data ?? [], filters), [upcoming.data, filters]);
-  const options = useMemo(() => filterOptions(upcoming.data ?? [], categories), [upcoming.data, categories]);
+  const options = useMemo(() => filterOptions(upcoming.data ?? [], allCategories, categories), [upcoming.data, allCategories, categories]);
   const rows = useMemo<AgendaRow[]>(() => {
     if (!upcoming.data) return [];
     const pastRows = pastOpen ? agendaRows(applyFilters(past.data ?? [], filters), true) : [];
@@ -128,26 +133,38 @@ export default function HomeScreen() {
 
       <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtres">
         <View style={{ gap: 16 }}>
+          {options.categories.length > 0 && (
+            <View>
+              <FieldLabel>Catégories</FieldLabel>
+              <Chips
+                label="Catégories"
+                options={options.categories}
+                selected={categories}
+                onToggle={(id) =>
+                  setCategories(categories.includes(id) ? categories.filter((c) => c !== id) : [...categories, id])
+                }
+              />
+            </View>
+          )}
           <SelectField
             label="Département"
-            value={filters.department}
+            value={department}
             options={options.department}
-            onChange={(department) => setFilters({ ...filters, department })}
+            onChange={setDepartment}
             placeholder="Tous les départements"
             allLabel="Tous les départements"
           />
-          {options.category.length >= 2 && (
-            <SelectField
-              label="Catégorie"
-              value={filters.category}
-              options={options.category}
-              onChange={(category) => setFilters({ ...filters, category })}
-              placeholder="Toutes les catégories"
-              allLabel="Toutes les catégories"
+          <Button label="Voir les événements" onPress={() => setFiltersOpen(false)} />
+          {hasFilters(filters) && (
+            <Button
+              label="Réinitialiser"
+              variant="ghost"
+              onPress={() => {
+                setDepartment(null);
+                if (categories.length > 0) setCategories([]);
+              }}
             />
           )}
-          <Button label="Voir les événements" onPress={() => setFiltersOpen(false)} />
-          {hasFilters(filters) && <Button label="Réinitialiser" variant="ghost" onPress={() => setFilters(NO_FILTERS)} />}
         </View>
       </Sheet>
     </View>
