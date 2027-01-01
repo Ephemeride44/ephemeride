@@ -161,9 +161,8 @@ const mobileLinkClass =
 
 /**
  * Menu utilisateur (mobile) : panneau plein écran (Sheet) avec des cibles
- * tactiles larges, pour éviter les misclics du petit dropdown. Passe au-dessus
- * de la barre fixe du bas (z-[60]) via `!z-[80]`. Visiteur non connecté →
- * bouton « Connexion ». Le choix du thème se fait dans « Mon profil ».
+ * tactiles larges, pour éviter les misclics du petit dropdown. Visiteur non
+ * connecté → bouton « Connexion ». Le choix du thème se fait dans « Mon profil ».
  */
 export const MobileMenu = () => {
   const { isAuthenticated, isLoading, signOut } = useAuth();
@@ -193,7 +192,7 @@ export const MobileMenu = () => {
       </SheetTrigger>
       <SheetContent
         side="right"
-        className="flex w-full max-w-none flex-col gap-0 p-0 !z-[80] sm:max-w-none"
+        className="flex w-full max-w-none flex-col gap-0 p-0 sm:max-w-none"
       >
         <div className="border-b px-5 pb-5 pt-6">
           <SheetTitle className="sr-only">Mon compte</SheetTitle>

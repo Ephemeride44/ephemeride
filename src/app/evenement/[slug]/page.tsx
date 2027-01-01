@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEventById, getAllAcceptedEvents } from "@/lib/queries";
 import { eventSlug, idFromSlug } from "@/lib/utils";
@@ -9,6 +8,7 @@ import {
   formatFrDateLabel,
   formatCityName,
 } from "@/lib/utils";
+import { SubPageHeader } from "@/components/SubPageHeader";
 import EventCard from "@/components/EventCard";
 
 // ISR : régénération horaire + à la demande (api/revalidate). Les nouveaux
@@ -117,14 +117,11 @@ export default async function EventPage(
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="max-w-3xl mx-auto px-4 md:px-8 py-10">
-        <Link href="/" className="text-sm opacity-70 hover:opacity-100 underline">
-          ← Retour à l'agenda
-        </Link>
-
+      <SubPageHeader className="max-w-3xl" />
+      <div className="max-w-3xl mx-auto px-4 md:px-8 pt-4 pb-10">
         {/* On réutilise la carte d'événement de l'agenda : même visuel, toutes
             les infos (date, lieu, prix, récurrence, organisateur·ice, favori…). */}
-        <article className="mt-6">
+        <article>
           <EventCard event={event as never} />
         </article>
       </div>

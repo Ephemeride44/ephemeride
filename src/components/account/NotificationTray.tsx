@@ -80,7 +80,7 @@ export const NotificationTrayContent = ({ onNavigate }: NotificationTrayContentP
   }, [filtered]);
 
   return (
-    <div className="flex max-h-[70vh] flex-col">
+    <div className="flex max-h-[70vh] min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h2 className="flex items-center gap-2 font-semibold">
           <Bell className="h-4 w-4" />
@@ -102,7 +102,7 @@ export const NotificationTrayContent = ({ onNavigate }: NotificationTrayContentP
         )}
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2">
+      <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-border px-4 py-2">
         {FILTERS.map((f) => (
           <button
             key={f.key}

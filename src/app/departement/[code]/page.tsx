@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getUpcomingEventsByDepartment, getAllAcceptedEvents } from "@/lib/queries";
 import { DEPARTMENT_NAME_BY_CODE, formatDepartment } from "@/lib/departments";
+import BackToTop from "@/components/BackToTop";
+import { SubPageHeader } from "@/components/SubPageHeader";
 import { eventSlug, getEventStart, formatFrDateLabel, formatTimeDisplay, formatCityName } from "@/lib/utils";
 
 export const revalidate = 3600;
@@ -52,12 +54,9 @@ export default async function DepartmentPage(
 
   return (
     <div className="min-h-screen dark:bg-ephemeride">
-      <div className="max-w-3xl mx-auto px-4 md:px-8 py-10">
-        <Link href="/" className="text-sm opacity-70 hover:opacity-100 underline">
-          ← Retour à l'agenda
-        </Link>
-
-        <h1 className="text-3xl md:text-4xl font-semibold mt-6 mb-8">
+      <SubPageHeader className="max-w-3xl" />
+      <div className="max-w-3xl mx-auto px-4 md:px-8 pt-4 pb-10">
+        <h1 className="text-3xl md:text-4xl font-semibold mb-8">
           Événements en {formatDepartment(code)}
         </h1>
 
@@ -91,6 +90,7 @@ export default async function DepartmentPage(
           </ul>
         )}
       </div>
+      <BackToTop />
     </div>
   );
 }

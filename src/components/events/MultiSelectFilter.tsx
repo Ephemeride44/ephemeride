@@ -51,13 +51,9 @@ const MultiSelectFilter = ({
         )}
         <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
       </DropdownMenuTrigger>
-      {/* Les gestes tactiles remonteraient au tiroir mobile, qui se fermerait. */}
       <DropdownMenuContent
         align="start"
-        className="z-[70] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-[--radix-dropdown-menu-trigger-width] overflow-y-auto"
-        onTouchStart={(e) => e.stopPropagation()}
-        onTouchMove={(e) => e.stopPropagation()}
-        onTouchEnd={(e) => e.stopPropagation()}
+        className="max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-[--radix-dropdown-menu-trigger-width] overflow-y-auto"
       >
         {options.map((option) => (
           <DropdownMenuCheckboxItem
