@@ -5,9 +5,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase as baseSupabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import EventCard from "@/components/EventCard";
+import { EVENT_SELECT } from "@/lib/eventSelect";
 import { getEventStart } from "@/lib/utils";
 
 const supabase = baseSupabase as unknown as SupabaseClient;
+
+// Typé `string` pour la même raison qu'EVENT_SELECT (cf. lib/eventSelect).
+const BOOKMARK_SELECT: string = `created_at, event:event_id(${EVENT_SELECT})`;
 
 const isPastEvent = (event: { start_at?: string | null }) => {
   const start = getEventStart(event as Record<string, unknown>);
@@ -28,12 +32,12 @@ export default function CompteFavorisPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookmarks")
-        .select("created_at, event:event_id(*, theme:theme_id(*), recurrence:recurrence_id(*))")
+        .select(BOOKMARK_SELECT)
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? [])
-        .map((row: { event: unknown }) => row.event)
+      return ((data ?? []) as unknown as Array<{ event: unknown }>)
+        .map((row) => row.event)
         .filter(Boolean) as Array<Record<string, any>>;
     },
   });

@@ -13,8 +13,6 @@ export const dynamic = "force-dynamic";
  *  - header `x-revalidate-secret` == REVALIDATE_SECRET (usage serveur / webhook) ;
  *  - header `Authorization: Bearer <access_token>` d'une session Supabase valide
  *    (cas du navigateur admin : seuls les espaces admin appellent cette route).
- *
- * Corps JSON optionnel : { slug?: string, department?: string }
  */
 async function isAuthorized(request: NextRequest): Promise<boolean> {
   const secret = process.env.REVALIDATE_SECRET;
@@ -46,19 +44,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ revalidated: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: { slug?: string; department?: string } = {};
-  try {
-    body = await request.json();
-  } catch {
-    // pas de body
-  }
-
-  // La home et le sitemap reflètent toute mutation d'événement.
   revalidatePath("/");
   revalidatePath("/sitemap.xml");
-
-  if (body.slug) revalidatePath(`/evenement/${body.slug}`);
-  if (body.department) revalidatePath(`/departement/${body.department}`);
+  // Toutes les pages de ces routes, et pas seulement celles de l'événement :
+  // une modification touche aussi l'ancienne organisation, l'ancien département
+  // et l'ancien slug. Chaque page n'est régénérée qu'à sa prochaine visite.
+  revalidatePath("/evenement/[slug]", "page");
+  revalidatePath("/departement/[code]", "page");
+  revalidatePath("/organisateur/[id]", "page");
 
   return NextResponse.json({ revalidated: true, now: Date.now() });
 }
