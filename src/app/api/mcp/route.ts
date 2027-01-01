@@ -12,6 +12,7 @@ import {
   updateEventSchema,
 } from "@/lib/mcp/admin";
 import { getAdminAccess, verifyToken, type AdminAccess } from "@/lib/mcp/auth";
+import { createCoverUpload, createCoverUploadSchema } from "@/lib/mcp/covers";
 import { searchEvents, searchEventsSchema } from "@/lib/mcp/events";
 import { asText } from "@/lib/mcp/result";
 
@@ -107,6 +108,18 @@ const handler = createMcpHandler(
         },
       },
       async (input, ctx) => asAdmin(ctx, (access) => updateEvent(access, input)),
+    );
+
+    server.registerTool(
+      "create_cover_upload",
+      {
+        title: "Envoyer une affiche",
+        description:
+          "Prépare l'envoi d'une affiche depuis un fichier local, avec une commande à lancer dans un terminal. Pour une image déjà en ligne, passer directement son lien dans cover_image.",
+        inputSchema: createCoverUploadSchema,
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      },
+      async (input, ctx) => asAdmin(ctx, (access) => createCoverUpload(access.supabase, input)),
     );
   },
   { serverInfo: { name: "ephemeride", version: "1.0.0" } },

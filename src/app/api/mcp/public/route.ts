@@ -1,4 +1,5 @@
 import { createMcpHandler } from "mcp-handler";
+import { createCoverUpload, createCoverUploadSchema } from "@/lib/mcp/covers";
 import {
   proposeEvents,
   proposeEventsSchema,
@@ -6,6 +7,7 @@ import {
   searchEventsSchema,
 } from "@/lib/mcp/events";
 import { asText } from "@/lib/mcp/result";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -46,6 +48,18 @@ const handler = createMcpHandler(
         const summary = await proposeEvents(input);
         return { ...asText(summary), isError: summary.errors === input.events.length };
       },
+    );
+
+    server.registerTool(
+      "create_cover_upload",
+      {
+        title: "Envoyer une affiche",
+        description:
+          "Prépare l'envoi d'une affiche depuis un fichier local, avec une commande à lancer dans un terminal. Pour une image déjà en ligne, passer directement son lien dans cover_image.",
+        inputSchema: createCoverUploadSchema,
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      },
+      async (input) => asText(await createCoverUpload(createServerSupabase(), input)),
     );
   },
   { serverInfo: { name: "ephemeride-public", version: "1.0.0" } },

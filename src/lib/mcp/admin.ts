@@ -3,10 +3,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import type { AdminAccess } from "@/lib/mcp/auth";
+import { importCover, importCovers } from "@/lib/mcp/covers";
 import {
-  MAX_EVENTS_PER_CALL,
+  coverImage,
   department,
-  eventInputSchema,
+  eventListSchema,
   httpUrl,
   insertEvent,
   shortText,
@@ -31,11 +32,7 @@ const dateTime = z.iso
   .refine((value) => !value.endsWith("Z"), "Heure de Paris attendue, sans fuseau");
 
 export const createEventsSchema = z.object({
-  events: z
-    .array(eventInputSchema)
-    .min(1)
-    .max(MAX_EVENTS_PER_CALL)
-    .describe("Un élément par date : une collecte sur deux jours donne deux éléments."),
+  events: eventListSchema,
   organization_id: z
     .uuid()
     .optional()
@@ -67,6 +64,7 @@ export const updateEventSchema = z.object({
       audience: shortText.nullable(),
       url: httpUrl.nullable(),
       ticketing_url: httpUrl.nullable(),
+      cover_image: coverImage.nullable(),
       is_full: z.boolean().describe("Complet"),
       is_cancelled: z.boolean().describe("Annulé, mais toujours affiché"),
     })
@@ -160,14 +158,20 @@ export async function createEvents(
     organizationId = access.organizations[0].id;
   }
 
+  const covers = await importCovers(
+    access.supabase,
+    input.events.map((event) => event.cover_image),
+  );
   const results: EventResult[] = [];
   const published: PublishedEvent[] = [];
   // En série : deux éléments identiques du même lot doivent se voir.
   for (const event of input.events) {
-    const result = await insertEvent(access.supabase, event, {
-      status: "accepted",
-      organization_id: organizationId,
-    });
+    const result = await insertEvent(
+      access.supabase,
+      event,
+      { status: "accepted", organization_id: organizationId },
+      covers.get(event.cover_image ?? ""),
+    );
     results.push(result);
     if (result.result === "published" && result.id) {
       published.push({
@@ -226,18 +230,22 @@ export async function updateEvent(
   access: AdminAccess,
   input: z.infer<typeof updateEventSchema>,
 ) {
-  const { place, city, department: code, price, ...sameName } = input.changes;
+  const { place, city, department: code, price, cover_image: cover, ...sameName } = input.changes;
   const update: EventUpdate = { ...sameName, updated_at: new Date().toISOString() };
   if (place !== undefined) update.location_place = place;
   if (city !== undefined) update.location_city = formatCityName(city);
   if (code !== undefined) update.location_department = code;
   if (price !== undefined) update.price = price === null ? null : formatPrice(price);
 
+  if (cover !== undefined) {
+    update.cover_url = cover === null ? null : await importCover(access.supabase, cover);
+  }
+
   const scope = organizationScope(access);
   let query = access.supabase.from("events").update(update).eq("id", input.event_id);
   if (scope) query = query.in("organization_id", scope);
 
-  const { data, error } = await query.select(`${PUBLISHED_COLUMNS}, end_at, status`);
+  const { data, error } = await query.select(`${PUBLISHED_COLUMNS}, end_at, status, cover_url`);
   if (error) throw new Error(`Modification impossible : ${error.message}`);
   if (data.length === 0) throw new Error("Événement introuvable, ou hors des droits du compte.");
 

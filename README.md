@@ -57,12 +57,19 @@ Les secrets serveur (`SUPABASE_DB_URL`, `REVALIDATE_SECRET`) et les secrets Rese
 
 ## Serveur MCP
 
-`/api/mcp/public` expose l'agenda aux agents (Claude, etc.) avec deux outils :
+`/api/mcp/public` expose l'agenda aux agents (Claude, etc.) avec ces outils :
 
 - `search_events` : cherche dans les événements publiés (dates, commune, département, nom) ;
 - `propose_events` : propose jusqu'à 30 événements par appel. Ils arrivent avec le statut `pending` et doivent être **validés dans l'admin**, comme ceux du formulaire public.
 
-Le serveur n'a pas d'authentification : il utilise la clé anonyme et n'a donc pas plus de droits qu'un visiteur du site. Une proposition déjà envoyée n'est pas recréée, ce qui permet de relancer un agent régulièrement sur la même page.
+Les deux serveurs gèrent aussi les affiches, par le champ `cover_image` :
+
+- **image en ligne** : donner son lien direct. Le site en garde une copie réduite à 1600 px et convertie en WebP ;
+- **fichier local** : `create_cover_upload` donne une commande `curl` à lancer, puis la valeur de `cover_image` à utiliser. L'agent doit donc avoir un terminal et un accès réseau à Supabase, comme Claude Code.
+
+Formats acceptés : JPEG, PNG, WebP, GIF (première image) et AVIF, 15 Mo au plus. Si l'affiche échoue à la création, l'événement est créé sans elle et la réponse le signale.
+
+Le serveur public n'a pas d'authentification : il utilise la clé anonyme et n'a donc pas plus de droits qu'un visiteur du site. Une proposition déjà envoyée n'est pas recréée, ce qui permet de relancer un agent régulièrement sur la même page.
 
 Connexion :
 
