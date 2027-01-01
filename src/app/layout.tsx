@@ -1,9 +1,14 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Inter, Bricolage_Grotesque } from "next/font/google";
+import { Manrope, Bricolage_Grotesque } from "next/font/google";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"], display: "swap" });
+// Police de texte de tout le site.
+const manrope = Manrope({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
 // Police d'affichage (titres de mois, numéros de la constellation du calendrier).
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -42,8 +47,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" suppressHydrationWarning className={bricolage.variable}>
-      <body className={inter.className}>
+    <html lang="fr" suppressHydrationWarning className={`${manrope.variable} ${bricolage.variable}`}>
+      <body>
         <Providers>{children}</Providers>
       </body>
     </html>
