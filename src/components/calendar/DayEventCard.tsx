@@ -12,7 +12,6 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { triggerRevalidate } from "@/lib/revalidate";
 import {
-  eventSlug,
   formatCityName,
   formatPrice,
   formatTimeDisplay,
@@ -80,10 +79,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
     }
 
     setEvent((prev) => ({ ...prev, ...updated }) as EventRow);
-    void triggerRevalidate({
-      slug: eventSlug({ id: event.id, name: (updated as Partial<EventRow>).name ?? event.name }),
-      department: (updated as Partial<EventRow>).location_department ?? event.location_department,
-    });
+    void triggerRevalidate();
     toast({ title: "Événement mis à jour", description: "L'événement a été mis à jour avec succès" });
     setShowEdit(false);
     onChanged?.();
@@ -96,10 +92,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
       toast({ title: "Erreur lors de la suppression", description: error.message, variant: "destructive" });
       return;
     }
-    void triggerRevalidate({
-      slug: eventSlug({ id: event.id, name: event.name }),
-      department: event.location_department,
-    });
+    void triggerRevalidate();
     toast({ title: "Événement supprimé", description: "L'événement a été supprimé avec succès" });
     setShowEdit(false);
     setIsDeleted(true);

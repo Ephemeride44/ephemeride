@@ -1,11 +1,13 @@
 "use client";
 
 import type { Database } from "@/integrations/supabase/types";
-import type { EventOrganization } from "@/lib/eventSelect";
+import { EVENT_SELECT, type EventOrganization } from "@/lib/eventSelect";
 type Event = Database["public"]["Tables"]["events"]["Row"] & {
   organization?: Pick<EventOrganization, "id" | "name"> | null;
 };
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, Euro, Ticket, Pencil, Repeat, Clock, Bookmark, Megaphone } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
@@ -16,7 +18,7 @@ import { useState, useEffect } from "react";
 import EventForm from "@/components/EventForm";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { daysOfWeek, monthNamesShort, getDateBlockColor, getEventStart, formatTimeDisplay, formatCityName, formatPrice, eventSlug } from "@/lib/utils";
+import { daysOfWeek, monthNamesShort, getDateBlockColor, getEventStart, formatTimeDisplay, formatCityName, formatPrice } from "@/lib/utils";
 import { describeRecurrenceFromEvent } from "@/lib/recurrence";
 import { triggerRevalidate } from "@/lib/revalidate";
 import { useBookmarks } from "@/hooks/use-bookmarks";
@@ -43,6 +45,8 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
   const [event, setEvent] = useState(eventProp);
   const { theme } = useTheme();
   const { toast } = useToast();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const { isSuperAdmin, isOrganizationAdmin } = useUserRoleContext();
   const canEdit = isSuperAdmin || isOrganizationAdmin;
   const { isBookmarked, toggle: toggleBookmark, isAuthenticated } = useBookmarks();
@@ -54,6 +58,14 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
   useEffect(() => {
     setEvent(eventProp);
   }, [eventProp]);
+
+  // Recharge les listes qui contiennent la carte (pages serveur, favoris). On ne
+  // rafraîchit la page que si elle a bien été invalidée : sinon l'ancienne
+  // version, encore en cache, écraserait la modification affichée.
+  const refreshLists = async () => {
+    void queryClient.invalidateQueries({ queryKey: ["my-bookmarked-events"] });
+    if (await triggerRevalidate()) router.refresh();
+  };
 
   const handleSaveEvent = async (data: Partial<typeof event>): Promise<boolean> => {
     // Nettoyer les données avant l'update (retirer la relation jointe et l'id,
@@ -78,8 +90,21 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
       return false;
     }
 
-    setEvent(prev => ({ ...prev, ...updated }) as typeof event);
-    void triggerRevalidate({ slug: eventSlug({ id: event.id, name: (updated as any).name ?? event.name }), department: (updated as any).location_department ?? event.location_department });
+    // Relire l'événement avec ses relations : l'update ne porte que les colonnes
+    // (organization_id), alors que la carte affiche l'organisation jointe.
+    const { data: fresh } = await supabase
+      .from('events')
+      .select(EVENT_SELECT)
+      .eq('id', event.id)
+      .maybeSingle();
+    setEvent(prev => {
+      if (fresh) return fresh as unknown as typeof event;
+      const merged = { ...prev, ...updated } as typeof event;
+      // Relecture impossible : mieux vaut masquer l'organisation qu'afficher l'ancienne.
+      if (merged.organization?.id !== merged.organization_id) merged.organization = null;
+      return merged;
+    });
+    void refreshLists();
     toast({
       title: "Événement mis à jour",
       description: "L'événement a été mis à jour avec succès",
@@ -100,7 +125,7 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
       return;
     }
 
-    void triggerRevalidate({ slug: eventSlug({ id: event.id, name: event.name }), department: event.location_department });
+    void refreshLists();
     toast({
       title: "Événement supprimé",
       description: "L'événement a été supprimé avec succès",
