@@ -1,0 +1,29 @@
+# Temporaire : publie en préversion l'APK déjà construit, signé et essayé.
+name: Aperçu de l'application mobile
+
+on:
+  pull_request:
+    paths: [".github/workflows/mobile-apercu.yml"]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ephemeride-apk
+          run-id: 53201443116
+          github-token: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create mobile-apercu ephemeride.apk --prerelease \
+            --target 6d503df5024f01025f93f8b92e77655d6386e0a2 \
+            --title "Application Android (aperçu)" \
+            --notes "Version d'essai. Téléchargez \`ephemeride.apk\` sur votre téléphone Android, ouvrez-le, puis autorisez l'installation depuis cette source."
