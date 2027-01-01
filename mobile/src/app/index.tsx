@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Bell, Plus, SlidersHorizontal } from "lucide-react-native";
-import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ArrowUp, Bell, Plus, SlidersHorizontal } from "lucide-react-native";
+import { useMemo, useRef, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View, type FlatList, type ScrollViewInstance, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AgendaList } from "@/components/AgendaList";
@@ -23,7 +23,7 @@ import { formatUpdatedAt } from "@/lib/dates";
 import { applyFilters, filterOptions, hasFilters, type Filters } from "@/lib/filters";
 import { openLink, openSitePage } from "@/lib/links";
 import { avatarUrl, displayName, useSession } from "@/lib/session";
-import { radius, usePalette } from "@/lib/theme";
+import { usePalette } from "@/lib/theme";
 
 const LOGOS = {
   dark: require("../../assets/logo-dark.png"),
@@ -31,6 +31,8 @@ const LOGOS = {
 };
 
 const BAR_HEIGHT = 60;
+/** Défilement, en pixels, à partir duquel on propose de remonter. */
+const BACK_TO_TOP_FROM = 300;
 
 export default function HomeScreen() {
   const palette = usePalette();
@@ -63,12 +65,20 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
+  const list = useRef<FlatList<AgendaRow>>(null);
+  const calendar = useRef<ScrollViewInstance>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const onScroll: ScrollViewProps["onScroll"] = (event) => setScrolled(event.nativeEvent.contentOffset.y > BACK_TO_TOP_FROM);
+  const backToTop = () => {
+    list.current?.scrollToOffset({ offset: 0 });
+    calendar.current?.scrollTo({ y: 0 });
+  };
+
   const updatedAt = formatUpdatedAt(lastUpdate.data ?? null);
   const bottomInset = BAR_HEIGHT + insets.bottom + 48;
 
-  const header = (
-    <View style={styles.header}>
-      <Image source={palette.dark ? LOGOS.dark : LOGOS.light} style={styles.logo} contentFit="contain" accessibilityLabel="Éphéméride" />
+  const intro = (
+    <View style={styles.intro}>
       {upcoming.data && (
         <Txt size={12} tone="muted" style={{ textAlign: "center" }}>
           <Txt size={12} tone="muted" weight="bold">
@@ -87,10 +97,13 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg, paddingTop: insets.top }}>
+      <TopBar onLogoPress={backToTop} />
       {view === "list" ? (
         <AgendaList
+          ref={list}
+          onScroll={onScroll}
           rows={rows}
-          header={header}
+          header={intro}
           bottomInset={bottomInset}
           pastOpen={pastOpen}
           onTogglePast={() => setPastOpen(!pastOpen)}
@@ -115,18 +128,38 @@ export default function HomeScreen() {
         />
       ) : (
         <ScrollView
+          ref={calendar}
+          onScroll={onScroll}
+          scrollEventThrottle={100}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomInset }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
         >
-          {header}
+          {intro}
           <View style={{ height: 16 }} />
           <Calendar filters={filters} />
         </ScrollView>
       )}
 
+      {scrolled && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Retour vers le haut"
+          onPress={backToTop}
+          style={[
+            styles.backToTop,
+            { bottom: BAR_HEIGHT + insets.bottom + 16, backgroundColor: palette.surface, borderColor: palette.line },
+          ]}
+        >
+          <ArrowUp size={22} color={palette.ink} />
+        </Pressable>
+      )}
+
       <BottomBar
         view={view}
-        onViewChange={setView}
+        onViewChange={(next) => {
+          setView(next);
+          setScrolled(false);
+        }}
         filtered={hasFilters(filters)}
         onOpenFilters={() => setFiltersOpen(true)}
       />
@@ -171,6 +204,31 @@ export default function HomeScreen() {
   );
 }
 
+/** En-tête fixe : le logo, qui ramène en haut, les notifications et le compte. */
+function TopBar({ onLogoPress }: { onLogoPress: () => void }) {
+  const palette = usePalette();
+  const { user, loading } = useSession();
+  const { unread } = useNotifications();
+
+  return (
+    <View style={[styles.topBar, { borderColor: palette.line }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Éphéméride, retour vers le haut" onPress={onLogoPress} style={{ flex: 1 }}>
+        <Image source={palette.dark ? LOGOS.dark : LOGOS.light} style={styles.logo} contentFit="contain" contentPosition="left" />
+      </Pressable>
+      {user && (
+        <IconButton icon={Bell} label="Notifications" badge={unread.length > 0} onPress={() => router.push("/notifications")} />
+      )}
+      {user ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Mon compte" hitSlop={6} onPress={() => router.push("/compte")}>
+          <Avatar name={displayName(user)} uri={avatarUrl(user)} size={34} />
+        </Pressable>
+      ) : (
+        !loading && <Button label="Connexion" variant="ghost" small onPress={() => router.push("/connexion")} style={{ paddingHorizontal: 6 }} />
+      )}
+    </View>
+  );
+}
+
 interface BottomBarProps {
   view: AgendaView;
   onViewChange: (view: AgendaView) => void;
@@ -182,26 +240,12 @@ interface BottomBarProps {
 function BottomBar({ view, onViewChange, filtered, onOpenFilters }: BottomBarProps) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const { user, loading } = useSession();
-  const { unread } = useNotifications();
 
   return (
     <View style={[styles.bar, { backgroundColor: palette.bg, borderColor: palette.line, paddingBottom: insets.bottom }]}>
       <View style={styles.barContent}>
         <ViewToggle value={view} onChange={onViewChange} />
-        <View style={styles.barRight}>
-          <IconButton icon={SlidersHorizontal} label="Filtres" badge={filtered} onPress={onOpenFilters} />
-          {user && (
-            <IconButton icon={Bell} label="Notifications" badge={unread.length > 0} onPress={() => router.push("/notifications")} />
-          )}
-          {user ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Mon compte" hitSlop={6} onPress={() => router.push("/compte")}>
-              <Avatar name={displayName(user)} uri={avatarUrl(user)} size={34} />
-            </Pressable>
-          ) : (
-            !loading && <Button label="Connexion" variant="ghost" small onPress={() => router.push("/connexion")} style={{ paddingHorizontal: 6 }} />
-          )}
-        </View>
+        <IconButton icon={SlidersHorizontal} label="Filtres" badge={filtered} onPress={onOpenFilters} />
       </View>
       <Pressable
         accessibilityRole="button"
@@ -238,11 +282,22 @@ const FooterLink = ({ label, onPress }: { label: string; onPress: () => void }) 
 );
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 20, gap: 12 },
-  logo: { height: 56, width: "100%" },
+  topBar: { height: 60, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderBottomWidth: 1 },
+  logo: { height: 44, width: "100%" },
+  intro: { paddingTop: 16, gap: 12 },
+  backToTop: {
+    position: "absolute",
+    right: 16,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    boxShadow: "0 4px 14px rgba(0,0,0,0.2)",
+  },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopWidth: 1 },
   barContent: { height: BAR_HEIGHT, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
-  barRight: { flexDirection: "row", alignItems: "center" },
   add: {
     position: "absolute",
     top: -30,
@@ -250,7 +305,7 @@ const styles = StyleSheet.create({
     marginLeft: -30,
     width: 60,
     height: 60,
-    borderRadius: radius.md,
+    borderRadius: 30,
     alignItems: "center",
     justifyContent: "center",
     boxShadow: "0 6px 18px rgba(0,0,0,0.28)",

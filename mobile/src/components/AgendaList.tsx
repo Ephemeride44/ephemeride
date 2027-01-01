@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import type { ReactElement } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import type { ReactElement, Ref } from "react";
+import { FlatList, Pressable, StyleSheet, View, type ScrollViewProps } from "react-native";
 
 import { EventCard } from "@/components/EventCard";
 import { Txt } from "@/components/ui";
@@ -19,12 +19,17 @@ interface AgendaListProps {
   onTogglePast?: () => void;
   refreshing?: boolean;
   onRefresh?: () => void;
+  ref?: Ref<FlatList<AgendaRow>>;
+  onScroll?: ScrollViewProps["onScroll"];
 }
 
 /** Liste chronologique : séparateurs de mois et frise des jours à gauche. */
-export function AgendaList({ rows, header, footer, empty, bottomInset, pastOpen = false, onTogglePast, refreshing = false, onRefresh }: AgendaListProps) {
+export function AgendaList({ rows, header, footer, empty, bottomInset, pastOpen = false, onTogglePast, refreshing = false, onRefresh, ref, onScroll }: AgendaListProps) {
   return (
     <FlatList
+      ref={ref}
+      onScroll={onScroll}
+      scrollEventThrottle={100}
       data={rows}
       keyExtractor={(row) => row.key}
       renderItem={({ item }) => {

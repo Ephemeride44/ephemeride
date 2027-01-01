@@ -1,6 +1,7 @@
 # Application mobile (mobile/) : contrôles, APK Android, essai sur émulateur.
 #
-# L'APK est joint à chaque exécution. Sur main, une nouvelle valeur de
+# Chaque pull request met à jour la préversion `mobile-apercu`, à l'adresse fixe
+# releases/download/mobile-apercu/ephemeride.apk. Sur main, une nouvelle valeur de
 # mobile/VERSION le publie dans une release GitHub, où chacun peut l'installer.
 #
 # Signature : secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
@@ -125,6 +126,33 @@ jobs:
         with:
           name: captures-emulateur
           path: mobile/captures
+
+  preview:
+    name: Préversion GitHub
+    # Une PR venue d'un fork n'a ni la clé de signature, ni le droit de publier.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [check, apk, emulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ephemeride-apk
+          path: mobile
+      - run: |
+          notes="Version d'essai de la PR #${{ github.event.pull_request.number }}. Téléchargez \`ephemeride.apk\` sur votre téléphone Android, ouvrez-le, puis autorisez l'installation depuis cette source."
+          title="Application Android (aperçu)"
+          if gh release view mobile-apercu >/dev/null 2>&1; then
+            gh release edit mobile-apercu --prerelease --title "$title" --notes "$notes"
+          else
+            gh release create mobile-apercu --prerelease --title "$title" --notes "$notes" --target "${{ github.event.pull_request.head.sha }}"
+          fi
+          gh release upload mobile-apercu ephemeride.apk --clobber
 
   release:
     name: Release GitHub

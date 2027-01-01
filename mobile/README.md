@@ -24,6 +24,10 @@ Le site publie ses réglages publics sur `/.well-known/ephemeride-app.json` (`sr
 
 ## Publier une version
 
+Chaque pull request qui touche `mobile/` met à jour une version d'essai, toujours à la [même adresse](https://github.com/Ephemeride44/ephemeride/releases/download/mobile-apercu/ephemeride.apk).
+
+Pour une version publique :
+
 1. Changez `VERSION` (`AA.MM.JJ.n`, n-ième version du jour).
 2. Fusionnez sur `main` : le workflow `mobile.yml` construit l'APK, l'essaie sur un émulateur et crée la release GitHub.
 
