@@ -96,7 +96,7 @@ La connexion passe par le serveur OAuth 2.1 de Supabase Auth, à activer une foi
    - GOTRUE_OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION=true
    ```
 
-2. Vérifier que `GOTRUE_SITE_URL` est l'adresse du site, et que `API_EXTERNAL_URL` vaut `<NEXT_PUBLIC_SUPABASE_URL>/auth/v1`.
+2. Au même endroit, vérifier que `GOTRUE_SITE_URL` est l'adresse du site et que `GOTRUE_JWT_ISSUER` vaut `<NEXT_PUBLIC_SUPABASE_URL>/auth/v1`. Sans cette valeur, GoTrue publie des adresses OAuth incomplètes.
 3. Ouvrir sans clé d'API, dans la passerelle (Kong ou Envoy), `/auth/v1/oauth/authorize`, `/auth/v1/oauth/token`, `/auth/v1/oauth/userinfo`, `/auth/v1/oauth/clients/register` et `/.well-known/oauth-authorization-server/auth/v1`. Les fichiers récents de Supabase contiennent déjà ces routes.
 
 Détails : [guide Supabase pour l'auto-hébergement](https://supabase.com/docs/guides/self-hosting/self-hosted-oauth-server).
