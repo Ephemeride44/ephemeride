@@ -17,7 +17,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { supabase } from "@/integrations/supabase/client";
 import { EVENT_SELECT } from "@/lib/eventSelect";
 import { CalendarDays, List, Plus, SlidersHorizontal } from "lucide-react";
-import { cn, formatFrDateLabel, formatFrTime, getEventStart } from "@/lib/utils";
+import { loadCategoryFilter, saveCategoryFilter } from "@/lib/savedCategoryFilter";
+import { cn, formatFrDateLabel, formatFrTime, getEventStart, slugify } from "@/lib/utils";
 import { useCategories } from "@/hooks/use-categories";
 import type { Category } from "@/lib/categories";
 import { useDragToClose } from "@/hooks/use-drag-to-close";
@@ -29,7 +30,9 @@ import {
   applyFiltersToEvents,
   eventFilterDefinitions,
   hasActiveFilters,
+  joinFilterValue,
   readFilterValues,
+  splitFilterValue,
   writeFilterParams,
   type FilterValues,
 } from "@/lib/eventFilters";
@@ -51,20 +54,6 @@ const HomeClient = ({
 }: HomeClientProps) => {
   // Une liste vide peut venir d'une lecture en échec côté serveur : la relire.
   const categories = useCategories(initialCategories.length ? initialCategories : undefined);
-  // Catégories utilisées, dans l'ordre de la liste plutôt que celui des ids.
-  const orderedFilterOptions = useMemo(
-    () => ({
-      ...filterOptions,
-      category: categories
-        .filter(({ id }) => filterOptions.category?.includes(id))
-        .map(({ id }) => id),
-    }),
-    [filterOptions, categories],
-  );
-  const filterLabels = useMemo(
-    () => ({ category: Object.fromEntries(categories.map(({ id, name }) => [id, name])) }),
-    [categories],
-  );
   const [events, setEvents] = useState<AnyEvent[]>(initialEvents);
   const [pastEvents, setPastEvents] = useState<AnyEvent[]>([]);
   const [isPastEventsLoaded, setIsPastEventsLoaded] = useState(false);
@@ -88,6 +77,43 @@ const HomeClient = ({
   const [filterValues, setFilterValues] = useState<FilterValues>(() =>
     readFilterValues(new URLSearchParams()),
   );
+  // Filtres venus de l'URL ou d'un choix à l'écran : le choix mémorisé, lu plus
+  // tard, ne doit pas les remplacer.
+  const hasChosenFilters = useRef(false);
+
+  // Dans l'URL et les choix mémorisés, une catégorie est désignée par son slug.
+  const categoryOptions = useMemo(
+    () => categories.map(({ id, name }) => ({ id, name, slug: slugify(name) })),
+    [categories],
+  );
+  const selectedCategories = categoryOptions.filter(({ slug }) =>
+    splitFilterValue(filterValues.category).includes(slug),
+  );
+  // Filtres à appliquer aux événements, qui portent des ids. Un slug inconnu
+  // (catégorie supprimée ou renommée) est ignoré.
+  const selectedCategoryIds = joinFilterValue(selectedCategories.map(({ id }) => id));
+  const activeFilters = useMemo<FilterValues>(
+    () => ({ ...filterValues, category: selectedCategoryIds }),
+    [filterValues, selectedCategoryIds],
+  );
+  // Filtres affichés : catégories utilisées ou déjà cochées, dans l'ordre de la liste.
+  const shownFilters: FilterValues = {
+    ...filterValues,
+    category: joinFilterValue(selectedCategories.map(({ slug }) => slug)),
+  };
+  const shownOptions = {
+    ...filterOptions,
+    category: categoryOptions
+      .filter(
+        (category) =>
+          filterOptions.category?.includes(category.id) || selectedCategories.includes(category),
+      )
+      .map(({ slug }) => slug),
+  };
+  const filterLabels = {
+    category: Object.fromEntries(categoryOptions.map(({ slug, name }) => [slug, name])),
+  };
+
   const { theme } = useTheme();
   const { user: contextUser, isSuperAdmin, organizations, isLoading } = useUserRoleContext();
 
@@ -123,6 +149,10 @@ const HomeClient = ({
     const params = new URLSearchParams(window.location.search);
     setFilterValues(readFilterValues(params));
     const focus = params.get("focus");
+    // Un lien qui porte un filtre, ou qui cible un événement, s'affiche tel quel.
+    if (focus || eventFilterDefinitions.some((def) => params.has(def.key))) {
+      hasChosenFilters.current = true;
+    }
     if (focus) {
       setView("list");
       scrollToEvent(focus);
@@ -156,24 +186,47 @@ const HomeClient = ({
     return () => ro.disconnect();
   }, []);
 
-  // Met à jour les filtres dans l'URL en PRÉSERVANT les autres paramètres
-  // (notamment `v` géré par nuqs) : on repart des params courants.
-  const handleFilterChange = (values: FilterValues) => {
+  // Applique des filtres et les reporte dans l'URL en PRÉSERVANT les autres
+  // paramètres (notamment `v` géré par nuqs) : on repart des params courants.
+  const applyFilters = useCallback((values: FilterValues) => {
     setFilterValues(values);
     const params = new URLSearchParams(window.location.search);
     for (const def of eventFilterDefinitions) params.delete(def.key);
     for (const [key, value] of Object.entries(writeFilterParams(values))) params.set(key, value);
-    const qs = params.toString();
+    // Virgules laissées telles quelles, pour une adresse lisible.
+    const qs = params.toString().replaceAll("%2C", ",");
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  }, []);
+
+  const handleFilterChange = (values: FilterValues) => {
+    hasChosenFilters.current = true;
+    // Seul un choix de catégories est mémorisé, pas celles d'un lien reçu.
+    if (values.category !== shownFilters.category) {
+      saveCategoryFilter(splitFilterValue(values.category), contextUser?.id);
+    }
+    applyFilters(values);
   };
 
-  const handleFilterReset = () => {
-    setFilterValues(readFilterValues(new URLSearchParams()));
-    const params = new URLSearchParams(window.location.search);
-    for (const def of eventFilterDefinitions) params.delete(def.key);
-    const qs = params.toString();
-    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
-  };
+  const handleFilterReset = () => handleFilterChange(readFilterValues(new URLSearchParams()));
+
+  // Sans filtre dans l'URL, reprendre les catégories mémorisées.
+  const userId: string | undefined = contextUser?.id;
+  const isUserKnown = !!userId || !isLoading;
+  useEffect(() => {
+    if (!isUserKnown || hasChosenFilters.current) return;
+
+    let cancelled = false;
+    void loadCategoryFilter(userId).then((saved) => {
+      if (cancelled || hasChosenFilters.current || saved.length === 0) return;
+      applyFilters({
+        ...readFilterValues(new URLSearchParams()),
+        category: joinFilterValue(saved),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isUserKnown, userId, applyFilters]);
 
   // Header sticky au scroll.
   useEffect(() => {
@@ -239,12 +292,12 @@ const HomeClient = ({
 
   // Filtrage côté client (instantané) sur les listes déjà chargées.
   const filteredEvents = useMemo(
-    () => applyFiltersToEvents(events, filterValues),
-    [events, filterValues],
+    () => applyFiltersToEvents(events, activeFilters),
+    [events, activeFilters],
   );
   const filteredPastEvents = useMemo(
-    () => applyFiltersToEvents(pastEvents, filterValues),
-    [pastEvents, filterValues],
+    () => applyFiltersToEvents(pastEvents, activeFilters),
+    [pastEvents, activeFilters],
   );
 
   // Nombre d'événements à venir (filtrés) — affiché dans le footer.
@@ -333,9 +386,9 @@ const HomeClient = ({
           <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
           <div className="mb-4 text-center font-display text-lg font-bold">Filtres</div>
           <EventFilters
-            options={orderedFilterOptions}
+            options={shownOptions}
             optionLabels={filterLabels}
-            values={filterValues}
+            values={shownFilters}
             onChange={handleFilterChange}
             onReset={handleFilterReset}
           />
@@ -436,7 +489,7 @@ const HomeClient = ({
               }`}
             >
               <SlidersHorizontal className="h-5 w-5" />
-              {hasActiveFilters(filterValues) && (
+              {hasActiveFilters(activeFilters) && (
                 <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-[#faf3ec] dark:ring-ephemeride" />
               )}
             </button>
@@ -504,9 +557,9 @@ const HomeClient = ({
                 Sur mobile, ils sont accessibles via le tiroir du menu du bas. */}
             <div className="hidden md:block">
               <EventFilters
-                options={orderedFilterOptions}
+                options={shownOptions}
                 optionLabels={filterLabels}
-                values={filterValues}
+                values={shownFilters}
                 onChange={handleFilterChange}
                 onReset={handleFilterReset}
               />
@@ -519,7 +572,7 @@ const HomeClient = ({
                 onLoadPastEvents={fetchPastEvents}
               />
             ) : (
-              <CalendarView filterValues={filterValues} />
+              <CalendarView filterValues={activeFilters} />
             )}
           </div>
         </main>
