@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase as baseSupabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -29,6 +30,8 @@ const doneKey = (userId: string) => `onboarding-done-${userId}`;
 export const OnboardingProvider = ({ children }: { children: React.ReactNode }) => {
   const { user, isAuthenticated } = useAuth();
   const userId = user?.id as string | undefined;
+  // Sur la page de consentement OAuth, la modale masquerait la demande d'accès.
+  const isConsentPage = usePathname() === "/oauth/consent";
   const [phase, setPhase] = useState<Phase>("idle");
   const [step, setStep] = useState(1);
   const autoCheckedFor = useRef<string | null>(null);
@@ -50,7 +53,7 @@ export const OnboardingProvider = ({ children }: { children: React.ReactNode }) 
 
   // Détection « premier login d'un compte non configuré » (flux confirmation e-mail).
   useEffect(() => {
-    if (!isAuthenticated || !userId) return;
+    if (!isAuthenticated || !userId || isConsentPage) return;
     if (autoCheckedFor.current === userId) return;
     autoCheckedFor.current = userId;
 
@@ -79,7 +82,7 @@ export const OnboardingProvider = ({ children }: { children: React.ReactNode }) 
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, userId, markDone]);
+  }, [isAuthenticated, userId, isConsentPage, markDone]);
 
   const closeAll = useCallback(() => {
     markDone();
