@@ -47,6 +47,7 @@ Copier `.env.example` et renseigner les valeurs. Voir ce fichier pour la liste c
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase (exposés au navigateur).
 - `NEXT_PUBLIC_SITE_URL` — URL publique du site (canonical, OpenGraph, sitemap).
+- `NEXT_PUBLIC_DEPARTMENTS` — départements proposés à la création d'un événement, ex : `44,49,85` (optionnel). Sans elle, tous les départements sont proposés. Elle est figée au build : redéployer après un changement.
 - `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` — analytics (optionnel).
 - `REVALIDATE_SECRET` — secret partagé pour `/api/revalidate` (usage serveur/webhook).
 - `RESEND_API_KEY`, `RESEND_FROM` — envoi d'e-mails via Resend (Edge Functions).

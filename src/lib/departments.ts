@@ -126,6 +126,22 @@ export const DEPARTMENT_NAME_BY_CODE: Record<string, string> = Object.fromEntrie
 );
 
 /**
+ * Départements proposés à la saisie, d'après une liste de codes séparés par des
+ * virgules. Liste vide ou sans code valide : aucune restriction.
+ */
+export const selectDepartments = (codes: string | undefined): Department[] => {
+  const wanted = new Set((codes ?? "").split(",").map((code) => code.trim().toUpperCase()));
+  const selected = DEPARTMENTS.filter((d) => wanted.has(d.code));
+  return selected.length > 0 ? selected : DEPARTMENTS;
+};
+
+/**
+ * Départements proposés sur cette instance. La variable est figée au build :
+ * la modifier demande un nouveau déploiement.
+ */
+export const AVAILABLE_DEPARTMENTS = selectDepartments(process.env.NEXT_PUBLIC_DEPARTMENTS);
+
+/**
  * Met en forme un code de département pour l'affichage.
  * Ex : "44" → "44 — Loire-Atlantique". Si le code est inconnu, renvoie le code
  * tel quel (compatibilité avec d'anciennes saisies libres).
@@ -147,10 +163,11 @@ export const rememberLastDepartment = (code: string): void => {
   }
 };
 
-/** Récupère le dernier département choisi, ou "" si aucun / indisponible. */
+/** Récupère le dernier département choisi, ou "" s'il n'y en a pas ou s'il n'est plus proposé. */
 export const getLastDepartment = (): string => {
   try {
-    return localStorage.getItem(LAST_DEPARTMENT_KEY) ?? "";
+    const code = localStorage.getItem(LAST_DEPARTMENT_KEY) ?? "";
+    return AVAILABLE_DEPARTMENTS.some((d) => d.code === code) ? code : "";
   } catch {
     return "";
   }

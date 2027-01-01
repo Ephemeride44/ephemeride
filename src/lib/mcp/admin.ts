@@ -7,7 +7,7 @@ import { importCover, importCovers } from "@/lib/mcp/covers";
 import { strictInput } from "@/lib/mcp/input";
 import {
   coverImage,
-  department,
+  availableDepartment,
   eventListSchema,
   httpUrl,
   insertEvent,
@@ -59,7 +59,7 @@ export const updateEventSchema = strictInput({
     end_at: dateTime.nullable().describe("Fin à Paris, AAAA-MM-JJTHH:MM"),
     place: shortText.nullable(),
     city: shortText,
-    department,
+    department: availableDepartment,
     price: shortText.nullable(),
     audience: shortText.nullable(),
     url: httpUrl.nullable(),

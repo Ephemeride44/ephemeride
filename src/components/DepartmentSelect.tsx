@@ -18,7 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { DEPARTMENTS, formatDepartment } from "@/lib/departments";
+import { AVAILABLE_DEPARTMENTS, DEPARTMENTS, formatDepartment } from "@/lib/departments";
 
 interface DepartmentSelectProps {
   /** Code du département sélectionné (ex : "44"). Vide si aucun. */
@@ -46,6 +46,11 @@ const DepartmentSelect = ({
 }: DepartmentSelectProps) => {
   const [open, setOpen] = useState(false);
   const isLight = theme === "light";
+
+  // Un événement existant garde son département, même s'il n'est plus proposé.
+  const departments = DEPARTMENTS.filter(
+    (dept) => dept.code === value || AVAILABLE_DEPARTMENTS.includes(dept),
+  );
 
   const fieldClass = isLight
     ? "border-[#f3e0c7] bg-white text-[#1B263B] hover:bg-white hover:text-[#1B263B]"
@@ -85,7 +90,7 @@ const DepartmentSelect = ({
           <CommandList>
             <CommandEmpty>Aucun département trouvé.</CommandEmpty>
             <CommandGroup>
-              {DEPARTMENTS.map((dept) => (
+              {departments.map((dept) => (
                 <CommandItem
                   key={dept.code}
                   // La valeur sert au filtrage cmdk : on y met code + nom pour
