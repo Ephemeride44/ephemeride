@@ -20,7 +20,7 @@ Le site est rendu côté serveur avec de l'**ISR** (Incremental Static Regenerat
 - `/departement/[code]` — pages d'atterrissage par département.
 - `/sitemap.xml` et `/robots.ts` — générés dynamiquement.
 - `/admin/*`, `/signup`, `/reset-password` — espaces client (auth Supabase).
-- `/api/mcp` — serveur MCP : recherche et proposition d'événements depuis un agent. Voir [Serveur MCP](#serveur-mcp).
+- `/api/mcp/public` — serveur MCP : recherche et proposition d'événements depuis un agent. Voir [Serveur MCP](#serveur-mcp).
 - `/api/revalidate` — revalidation ISR à la demande, déclenchée après chaque mutation admin.
 
 ## Développement local
@@ -56,7 +56,7 @@ Les secrets serveur (`SUPABASE_DB_URL`, `REVALIDATE_SECRET`) et les secrets Rese
 
 ## Serveur MCP
 
-`/api/mcp` expose l'agenda aux agents (Claude, etc.) avec deux outils :
+`/api/mcp/public` expose l'agenda aux agents (Claude, etc.) avec deux outils :
 
 - `search_events` : cherche dans les événements publiés (dates, commune, département, nom) ;
 - `propose_events` : propose jusqu'à 30 événements par appel. Ils arrivent avec le statut `pending` et doivent être **validés dans l'admin**, comme ceux du formulaire public.
@@ -65,8 +65,8 @@ Le serveur n'a pas d'authentification : il utilise la clé anonyme et n'a donc p
 
 Connexion :
 
-- **claude.ai** : _Connecteurs_ → _Ajouter un connecteur personnalisé_ → `https://ephemeride.link/api/mcp`, sans authentification ;
-- **Claude Code** : `claude mcp add --transport http ephemeride https://ephemeride.link/api/mcp`.
+- **claude.ai** : _Connecteurs_ → _Ajouter un connecteur personnalisé_ → `https://ephemeride.link/api/mcp/public`, sans authentification ;
+- **Claude Code** : `claude mcp add --transport http ephemeride https://ephemeride.link/api/mcp/public`.
 
 Exemple de demande :
 
