@@ -1,5 +1,6 @@
 "use client";
 
+import MultiSelectFilter from "@/components/events/MultiSelectFilter";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -12,6 +13,8 @@ import {
   ALL_VALUE,
   eventFilterDefinitions,
   hasActiveFilters,
+  joinFilterValue,
+  splitFilterValue,
   type FilterDefinition,
   type FilterValues,
 } from "@/lib/eventFilters";
@@ -20,7 +23,7 @@ import { X } from "lucide-react";
 interface EventFiltersProps {
   /** Options disponibles par filtre (clé de filtre → valeurs), chargées en amont. */
   options: Record<string, string[]>;
-  /** Libellés des options dont la valeur est un id (clé de filtre → id → libellé). */
+  /** Libellés des options dont la valeur n'est pas lisible (clé de filtre → valeur → libellé). */
   optionLabels?: Record<string, Record<string, string>>;
   /** Valeurs de filtre courantes. */
   values: FilterValues;
@@ -41,15 +44,19 @@ const EventFilters = ({
   definitions = eventFilterDefinitions,
 }: EventFiltersProps) => {
   // On ne propose un filtre que s'il existe au moins deux valeurs distinctes :
-  // filtrer sur une unique valeur n'aurait aucun intérêt.
+  // filtrer sur une unique valeur n'aurait aucun intérêt. Une seule suffit pour
+  // un filtre multiple, car des événements peuvent n'en avoir aucune.
   const filters = definitions
     .map((definition) => ({
       definition,
       values: options[definition.key] ?? [],
     }))
-    .filter(({ values: opts }) => opts.length >= 2);
+    .filter(({ definition, values: opts }) => opts.length >= (definition.multiple ? 1 : 2));
 
   if (filters.length === 0) return null;
+
+  const optionLabel = (definition: FilterDefinition, option: string) =>
+    optionLabels?.[definition.key]?.[option] ?? definition.formatOption?.(option) ?? option;
 
   // Pilule arrondie cohérente avec le redesign (cf. maquette).
   // Style piloté par les variantes Tailwind `dark:` (classe posée sur <html>
@@ -66,26 +73,37 @@ const EventFilters = ({
           <span className={`text-sm font-medium ${labelClass}`}>
             {definition.label}
           </span>
-          <Select
-            value={values[definition.key] ?? ALL_VALUE}
-            onValueChange={(value) =>
-              onChange({ ...values, [definition.key]: value })
-            }
-          >
-            <SelectTrigger className={`w-[240px] transition-colors ${triggerClass}`}>
-              <SelectValue placeholder={definition.allLabel} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_VALUE}>{definition.allLabel}</SelectItem>
-              {opts.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {optionLabels?.[definition.key]?.[option] ??
-                    definition.formatOption?.(option) ??
-                    option}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {definition.multiple ? (
+            <MultiSelectFilter
+              label={definition.label}
+              allLabel={definition.allLabel}
+              options={opts.map((value) => ({ value, label: optionLabel(definition, value) }))}
+              selected={splitFilterValue(values[definition.key])}
+              onChange={(selected) =>
+                onChange({ ...values, [definition.key]: joinFilterValue(selected) })
+              }
+              className={`w-[240px] transition-colors ${triggerClass}`}
+            />
+          ) : (
+            <Select
+              value={values[definition.key] ?? ALL_VALUE}
+              onValueChange={(value) =>
+                onChange({ ...values, [definition.key]: value })
+              }
+            >
+              <SelectTrigger className={`w-[240px] transition-colors ${triggerClass}`}>
+                <SelectValue placeholder={definition.allLabel} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>{definition.allLabel}</SelectItem>
+                {opts.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {optionLabel(definition, option)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       ))}
 

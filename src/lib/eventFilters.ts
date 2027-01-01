@@ -16,18 +16,23 @@ import { formatDepartment } from "@/lib/departments";
 /** Valeur sentinelle représentant « aucun filtre » (tout afficher). */
 export const ALL_VALUE = "__all__";
 
-/** État des filtres : une valeur sélectionnée par clé de filtre. */
+/**
+ * État des filtres : une valeur par clé de filtre. Les choix d'un filtre
+ * multiple sont séparés par des virgules, comme dans l'URL.
+ */
 export type FilterValues = Record<string, string>;
 
 export interface FilterDefinition {
   /** Clé unique du filtre (utilisée dans l'état ET comme nom de query param). */
   key: string;
-  /** Colonne de `events` à filtrer. Si c'est un tableau, une valeur commune suffit. */
+  /** Colonne de `events` à filtrer, tableau ou valeur simple. */
   column: string;
   /** Libellé affiché au-dessus du contrôle. */
   label: string;
   /** Libellé de l'option « tout » (ex : « Tous les départements »). */
   allLabel: string;
+  /** Plusieurs valeurs possibles : un événement qui en a au moins une est gardé. */
+  multiple?: boolean;
   /** Met en forme l'affichage d'une option (par défaut : la valeur brute). */
   formatOption?: (value: string) => string;
   /** Ordonne les options (par défaut : ordre alphanumérique français). */
@@ -37,6 +42,14 @@ export interface FilterDefinition {
 /** Liste des filtres disponibles. Ajouter un filtre = ajouter une entrée ici. */
 export const eventFilterDefinitions: FilterDefinition[] = [
   {
+    // Options (slugs), libellés et ordre viennent de la table `categories`.
+    key: "category",
+    column: "category_ids",
+    label: "Catégorie",
+    allLabel: "Toutes les catégories",
+    multiple: true,
+  },
+  {
     key: "department",
     column: "location_department",
     label: "Département",
@@ -44,17 +57,17 @@ export const eventFilterDefinitions: FilterDefinition[] = [
     formatOption: (value) => formatDepartment(value),
     compareOptions: (a, b) => a.localeCompare(b, "fr", { numeric: true }),
   },
-  {
-    // Valeurs : ids de catégories. Libellés et ordre viennent de la table `categories`.
-    key: "category",
-    column: "category_ids",
-    label: "Catégorie",
-    allLabel: "Toutes les catégories",
-  },
   // Le filtre par commune est désactivé tant que les valeurs `location_city`
   // ne sont pas normalisées (saisie libre → doublons/casse). À réactiver une
   // fois les communes nettoyées.
 ];
+
+/** Choix d'un filtre multiple, sous forme de liste. */
+export const splitFilterValue = (value?: string): string[] =>
+  !value || value === ALL_VALUE ? [] : value.split(",").filter(Boolean);
+
+/** Opération inverse de `splitFilterValue`. */
+export const joinFilterValue = (values: string[]): string => values.join(",") || ALL_VALUE;
 
 /** Tri par défaut des options d'un filtre. */
 export const sortFilterOptions = (
@@ -107,8 +120,10 @@ export const applyFiltersToEvents = <T extends Record<string, unknown>>(
       const selected = values[def.key];
       if (!selected || selected === ALL_VALUE) return true;
       const value = event[def.column];
-      if (Array.isArray(value)) return value.includes(selected);
-      return String(value ?? "") === selected;
+      const accepted = def.multiple ? splitFilterValue(selected) : [selected];
+      return (Array.isArray(value) ? value : [value ?? ""]).some((v) =>
+        accepted.includes(String(v)),
+      );
     }),
   );
 
