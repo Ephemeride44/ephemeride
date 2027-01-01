@@ -133,7 +133,7 @@ const CalendarView = ({ filterValues, organizationId }: CalendarViewProps) => {
         type="button"
         aria-label="Mois précédent"
         onClick={() => goToMonth(subMonths(month, 1))}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-foreground/10 transition-colors hover:bg-foreground/5"
+        className="flex h-9 w-9 items-center justify-center rounded-md border border-foreground/10 transition-colors hover:bg-foreground/5"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -141,7 +141,7 @@ const CalendarView = ({ filterValues, organizationId }: CalendarViewProps) => {
         type="button"
         aria-label="Mois suivant"
         onClick={() => goToMonth(addMonths(month, 1))}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-foreground/10 transition-colors hover:bg-foreground/5"
+        className="flex h-9 w-9 items-center justify-center rounded-md border border-foreground/10 transition-colors hover:bg-foreground/5"
       >
         <ChevronRight className="h-4 w-4" />
       </button>
@@ -196,7 +196,7 @@ const CalendarView = ({ filterValues, organizationId }: CalendarViewProps) => {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Fermer"
-                className="absolute right-0 top-0 rounded-full p-1 text-muted-foreground hover:bg-foreground/5"
+                className="absolute right-0 top-0 rounded-sm p-1 text-muted-foreground hover:bg-foreground/5"
               >
                 <X className="h-5 w-5" />
               </button>

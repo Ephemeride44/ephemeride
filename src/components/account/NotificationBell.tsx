@@ -31,7 +31,7 @@ export const NotificationBell = () => {
       size="icon"
       aria-label={hasUnread ? `Notifications (${unreadCount} non lues)` : "Notifications"}
       className={cn(
-        "relative rounded-full transition-colors",
+        "relative rounded-md transition-colors",
         hasUnread
           ? "text-rose-400 hover:bg-rose-400/10 hover:text-rose-500"
           : "text-muted-foreground hover:bg-muted hover:text-foreground",

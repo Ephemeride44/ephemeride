@@ -49,8 +49,13 @@ const DayDetailPanel = ({ date, events, size = "desktop", onChanged }: DayDetail
         </div>
       </div>
 
-      {/* Liste des événements */}
-      <div className="mt-4 flex flex-col gap-2.5 overflow-y-auto pb-2">
+      {/* Liste des événements. La zone défilante coupe ce qui dépasse : sur
+          ordinateur, on l'élargit pour laisser la place à l'ombre des cartes. */}
+      <div
+        className={`flex flex-col gap-2.5 overflow-y-auto ${
+          size === "desktop" ? "-mx-5 mt-2 px-5 pb-7 pt-2" : "mt-4 pb-2"
+        }`}
+      >
         {events.map((event) => (
           <DayEventCard key={event.id} event={event} size={size} onChanged={onChanged} />
         ))}

@@ -148,7 +148,7 @@ export default function CompteProfilPage() {
         <Label>Adresse e-mail</Label>
         <div className="flex flex-wrap items-center gap-2">
           <Input value={user?.email ?? ""} disabled className="min-w-0 flex-1" />
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-600">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-600">
             <BadgeCheck className="h-3.5 w-3.5" />
             Vérifié
           </span>

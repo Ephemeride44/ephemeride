@@ -12,7 +12,7 @@ const EventsPagination = ({ page, total, pageSize, onPageChange }: EventsPaginat
   return (
     <div className="flex justify-end items-center gap-2 mt-4">
       <button
-        className="px-3 py-1 rounded border transition-colors
+        className="px-3 py-1 rounded-md border transition-colors
           bg-white text-black border-zinc-300
           hover:bg-zinc-100 hover:border-zinc-400
           dark:bg-zinc-900 dark:text-white dark:border-zinc-700
@@ -25,7 +25,7 @@ const EventsPagination = ({ page, total, pageSize, onPageChange }: EventsPaginat
       </button>
       <span className="text-zinc-700 dark:text-zinc-200">Page {page} / {totalPages}</span>
       <button
-        className="px-3 py-1 rounded border transition-colors
+        className="px-3 py-1 rounded-md border transition-colors
           bg-white text-black border-zinc-300
           hover:bg-zinc-100 hover:border-zinc-400
           dark:bg-zinc-900 dark:text-white dark:border-zinc-700

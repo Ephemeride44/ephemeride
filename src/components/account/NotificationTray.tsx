@@ -86,7 +86,7 @@ export const NotificationTrayContent = ({ onNavigate }: NotificationTrayContentP
           <Bell className="h-4 w-4" />
           Notifications
           {unreadCount > 0 && (
-            <span className="rounded-full bg-accent-peach px-2 py-0.5 text-xs font-semibold text-accent-peach-foreground">
+            <span className="rounded-sm bg-accent-peach px-2 py-0.5 text-xs font-semibold text-accent-peach-foreground">
               {unreadCount}
             </span>
           )}
@@ -109,7 +109,7 @@ export const NotificationTrayContent = ({ onNavigate }: NotificationTrayContentP
             type="button"
             onClick={() => setFilter(f.key)}
             className={cn(
-              "shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+              "shrink-0 rounded-sm px-3 py-1 text-xs font-medium transition-colors",
               filter === f.key
                 ? "bg-accent-peach text-accent-peach-foreground"
                 : "bg-muted text-muted-foreground hover:text-foreground",

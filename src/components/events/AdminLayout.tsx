@@ -36,8 +36,8 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
               variant="outline"
               className={
                 theme === 'light'
-                  ? 'bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded transition'
-                  : 'text-white border-white/20 hover:bg-white/10 rounded transition'
+                  ? 'bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded-md transition'
+                  : 'text-white border-white/20 hover:bg-white/10 rounded-md transition'
               }
             >
               <Link href="/">Voir le site</Link>
@@ -58,8 +58,8 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
               variant="outline"
               className={
                 theme === 'light'
-                  ? 'bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded p-2 transition'
-                  : 'text-white border-white/20 hover:bg-white/10 rounded p-2 transition'
+                  ? 'bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded-md p-2 transition'
+                  : 'text-white border-white/20 hover:bg-white/10 rounded-md p-2 transition'
               }
               title="Paramètres du site"
             >
@@ -71,8 +71,8 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
               variant="outline"
               className={
                 theme === 'light'
-                  ? 'bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded transition'
-                  : 'text-white border-white/20 hover:bg-white/10 rounded transition'
+                  ? 'bg-[#fff7e6] text-[#1B263B] border-[#f3e0c7] hover:bg-[#ffe2b0] hover:text-[#1B263B] shadow-sm rounded-md transition'
+                  : 'text-white border-white/20 hover:bg-white/10 rounded-md transition'
               }
               onClick={() => {
                 supabase.auth.signOut();

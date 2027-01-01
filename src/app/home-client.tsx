@@ -261,7 +261,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
   // Bascule Liste / Calendrier — placée dans le header (sticky) pour rester
   // accessible en permanence sur desktop comme sur mobile.
   const viewToggle = (
-    <div className="inline-flex rounded-full bg-foreground/5 p-1">
+    <div className="inline-flex rounded-md bg-foreground/5 p-1">
       {(["list", "calendar"] as const).map((v) => {
         const Icon = v === "list" ? List : CalendarDays;
         return (
@@ -270,7 +270,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
             type="button"
             onClick={() => setView(v)}
             aria-pressed={view === v}
-            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm transition-colors ${
+            className={`flex items-center gap-2 rounded-sm px-4 py-1.5 text-sm transition-colors ${
               view === v
                 ? "bg-accent-violet text-accent-violet-foreground font-bold shadow-sm"
                 : "font-medium text-muted-foreground hover:text-foreground"
@@ -341,7 +341,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
             <div
               role="group"
               aria-label="Mode d'affichage"
-              className="mb-1 flex items-center rounded-full p-0.5 dark:bg-white/10 light:bg-ephemeride/10"
+              className="mb-1 flex items-center rounded-md p-0.5 dark:bg-white/10 light:bg-ephemeride/10"
             >
               <button
                 type="button"
@@ -349,7 +349,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
                 aria-pressed={view === "list"}
                 aria-label="Liste"
                 className={cn(
-                  "flex items-center justify-center rounded-full px-3 py-1.5 text-[11px] font-medium transition-all duration-300 ease-out",
+                  "flex items-center justify-center rounded-sm px-3 py-1.5 text-[11px] font-medium transition-all duration-300 ease-out",
                   view === "list"
                     ? "bg-accent-violet text-accent-violet-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -371,7 +371,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
                 aria-pressed={view === "calendar"}
                 aria-label="Agenda"
                 className={cn(
-                  "flex items-center justify-center rounded-full px-3 py-1.5 text-[11px] font-medium transition-all duration-300 ease-out",
+                  "flex items-center justify-center rounded-sm px-3 py-1.5 text-[11px] font-medium transition-all duration-300 ease-out",
                   view === "calendar"
                     ? "bg-accent-violet text-accent-violet-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -395,7 +395,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
             type="button"
             onClick={() => setIsProposalDialogOpen(true)}
             aria-label="Proposer un événement"
-            className="absolute left-1/2 -top-8 -translate-x-1/2 flex h-16 w-16 items-center justify-center rounded-full bg-accent-peach text-accent-peach-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
+            className="absolute left-1/2 -top-8 -translate-x-1/2 flex h-16 w-16 items-center justify-center rounded-md bg-accent-peach text-accent-peach-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
           >
             <Plus className="h-7 w-7" />
           </button>
@@ -406,7 +406,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
               type="button"
               onClick={() => setIsFiltersOpen((open) => !open)}
               aria-label="Filtres"
-              className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+              className={`relative flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
                 isFiltersOpen ? "text-accent-peach" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -463,7 +463,7 @@ const HomeClient = ({ initialEvents, lastUpdatedAt, filterOptions }: HomeClientP
                 <Button
                   onClick={() => setIsProposalDialogOpen(true)}
                   variant="outline"
-                  className="rounded-full bg-accent-peach text-accent-peach-foreground border-transparent hover:bg-accent-peach-hover hover:text-accent-peach-foreground shadow-sm font-medium"
+                  className="rounded-md bg-accent-peach text-accent-peach-foreground border-transparent hover:bg-accent-peach-hover hover:text-accent-peach-foreground shadow-sm font-medium"
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Proposer un événement

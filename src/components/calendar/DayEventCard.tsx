@@ -105,7 +105,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
 
   const card = (
     <div
-      className="flex overflow-hidden rounded-none border-0 shadow-sm bg-white dark:bg-ephemeride-light text-[#1B263B] dark:text-[#faf3ec]"
+      className="flex overflow-hidden rounded-md border-0 shadow-sm transition-all duration-200 hover:shadow-lg bg-white dark:bg-ephemeride-light text-[#1B263B] dark:text-[#faf3ec]"
       style={{ opacity: event.is_cancelled ? 0.62 : 1 }}
     >
       {/* Colonne média */}
@@ -146,7 +146,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
                   />
                   {timeLabel && (
                     <span
-                      className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold text-[#1B263B] shadow"
+                      className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 font-bold text-[#1B263B] shadow"
                       style={{ background: color, fontSize: big ? 12 : 11 }}
                     >
                       <Clock style={{ width: big ? 13 : 12, height: big ? 13 : 12 }} />
@@ -203,7 +203,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
                 }}
                 aria-label={bookmarked ? "Retirer des favoris" : "Ajouter aux favoris"}
                 aria-pressed={bookmarked}
-                className={`absolute top-2 z-10 rounded-full border p-1.5 transition-colors ${
+                className={`absolute top-2 z-10 rounded-md border p-1.5 transition-colors ${
                   isSuperAdmin ? "right-9" : "right-2"
                 } ${
                   bookmarked
@@ -235,7 +235,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
                     setShowEdit(true);
                   }}
                   aria-label="Modifier l'événement"
-                  className={`absolute right-2 top-2 z-10 rounded-full border p-1.5 transition-colors ${
+                  className={`absolute right-2 top-2 z-10 rounded-md border p-1.5 transition-colors ${
                     theme === "dark"
                       ? "border-white/20 text-white/70 hover:bg-white/10 hover:text-white"
                       : "border-gray-300 text-gray-600 hover:bg-gray-50 hover:text-gray-800"
@@ -277,12 +277,12 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
             {event.name}
           </span>
           {event.is_full && (
-            <span className="inline-flex items-center rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            <span className="inline-flex items-center rounded-sm bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
               Complet
             </span>
           )}
           {event.is_cancelled && (
-            <span className="inline-flex items-center rounded-full bg-gray-700 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white dark:bg-gray-200 dark:text-gray-900">
+            <span className="inline-flex items-center rounded-sm bg-gray-700 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white dark:bg-gray-200 dark:text-gray-900">
               Annulé
             </span>
           )}
@@ -319,7 +319,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
         {/* Pied : type + billetterie + découvrir */}
         <div className="flex flex-wrap items-center justify-between gap-2" style={{ marginTop: big ? 10 : 8 }}>
           {event.audience ? (
-            <span className="inline-block rounded-full bg-[#1B263B]/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground dark:bg-white/10">
+            <span className="inline-block rounded-sm bg-[#1B263B]/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground dark:bg-white/10">
               {event.audience}
             </span>
           ) : (
@@ -334,7 +334,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors border-gray-300 text-[#1B263B] hover:bg-gray-50 dark:border-white/20 dark:text-[#faf3ec] dark:hover:bg-white/10"
+                    className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-semibold transition-colors border-gray-300 text-[#1B263B] hover:bg-gray-50 dark:border-white/20 dark:text-[#faf3ec] dark:hover:bg-white/10"
                   >
                     <Ticket className="h-4 w-4" />
                     Billetterie
@@ -358,7 +358,7 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 rounded-none border px-3 py-1 text-xs font-semibold transition-colors border-gray-300 text-[#1B263B] hover:bg-gray-50 dark:border-white/20 dark:text-[#faf3ec] dark:hover:bg-white/10"
+                    className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-xs font-semibold transition-colors border-gray-300 text-[#1B263B] hover:bg-gray-50 dark:border-white/20 dark:text-[#faf3ec] dark:hover:bg-white/10"
                   >
                     Découvrir l'événement
                     <ArrowRight className="h-4 w-4" />

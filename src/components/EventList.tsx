@@ -173,7 +173,7 @@ const EventList = ({ events, pastEvents = [], onLoadPastEvents, showCardDate = f
           <Button 
             variant="outline" 
             size="icon" 
-            className={`rounded-full border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
+            className={`rounded-md border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
             onClick={() => shareWebsite('whatsapp')}
             title="Partager sur WhatsApp"
           >
@@ -183,7 +183,7 @@ const EventList = ({ events, pastEvents = [], onLoadPastEvents, showCardDate = f
           <Button 
             variant="outline" 
             size="icon" 
-            className={`rounded-full border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
+            className={`rounded-md border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
             onClick={() => shareWebsite('telegram')}
             title="Partager sur Telegram"
           >
@@ -193,7 +193,7 @@ const EventList = ({ events, pastEvents = [], onLoadPastEvents, showCardDate = f
           <Button 
             variant="outline" 
             size="icon" 
-            className={`rounded-full border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
+            className={`rounded-md border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
             onClick={() => shareWebsite('mastodon')}
             title="Partager sur Mastodon"
           >
@@ -203,7 +203,7 @@ const EventList = ({ events, pastEvents = [], onLoadPastEvents, showCardDate = f
           <Button 
             variant="outline" 
             size="icon" 
-            className={`rounded-full border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
+            className={`rounded-md border-opacity-20 ${theme === "light" ? "border-[#1B263B]/20 text-[#1B263B]" : "border-[#faf3ec]/20 text-[#faf3ec]"}`}
             onClick={() => shareWebsite('email')}
             title="Partager par email"
           >

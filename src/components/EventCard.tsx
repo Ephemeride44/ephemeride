@@ -172,12 +172,12 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
                 />
                 <div className="absolute top-2 left-2 flex flex-col items-start gap-1.5">
                   {showDateBlock && (
-                    <span className={`inline-flex items-center rounded-full ${dayColor} text-white text-xs font-semibold px-2.5 py-1 shadow-md`}>
+                    <span className={`inline-flex items-center rounded-sm ${dayColor} text-white text-xs font-semibold px-2.5 py-1 shadow-md`}>
                       {capitalize(weekdayShort!)} {dayNumber} {monthShort}
                     </span>
                   )}
                   {timeLabel && (
-                    <span className={`inline-flex items-center gap-1.5 rounded-full ${dayColor} text-white text-sm font-semibold px-3 py-1.5 shadow-md`}>
+                    <span className={`inline-flex items-center gap-1.5 rounded-sm ${dayColor} text-white text-sm font-semibold px-3 py-1.5 shadow-md`}>
                       <Clock className="w-4 h-4" />
                       {timeLabel}
                     </span>
@@ -227,7 +227,7 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
                     }}
                     aria-label={bookmarked ? "Retirer des favoris" : "Ajouter aux favoris"}
                     aria-pressed={bookmarked}
-                    className={`p-2 rounded-full border transition-colors ${bookmarked
+                    className={`p-2 rounded-md border transition-colors ${bookmarked
                       ? 'border-transparent bg-accent-peach text-accent-peach-foreground hover:bg-accent-peach-hover'
                       : theme === 'dark'
                         ? 'border-white/20 text-white/70 hover:text-white hover:bg-white/10'
@@ -255,7 +255,7 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
                       setShowEdit(true);
                     }}
                     aria-label="Modifier l'événement"
-                    className={`p-2 rounded-full border transition-colors ${theme === 'dark'
+                    className={`p-2 rounded-md border transition-colors ${theme === 'dark'
                       ? 'border-white/20 text-white/70 hover:text-white hover:bg-white/10'
                       : 'border-gray-300 text-gray-600 hover:text-gray-800 hover:bg-gray-50'
                       }`}
@@ -275,12 +275,12 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
         <div className={`flex flex-wrap items-center gap-2 mb-3 ${actionCount >= 2 ? 'pr-20' : actionCount === 1 ? 'pr-10' : ''}`}>
           <h3 className="text-xl font-bold leading-tight">{event.name}</h3>
           {event.is_full && (
-            <span className="inline-flex items-center rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white">
+            <span className="inline-flex items-center rounded-sm bg-red-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white">
               Complet
             </span>
           )}
           {event.is_cancelled && (
-            <span className="inline-flex items-center rounded-full bg-gray-700 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white dark:bg-gray-200 dark:text-gray-900">
+            <span className="inline-flex items-center rounded-sm bg-gray-700 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white dark:bg-gray-200 dark:text-gray-900">
               Annulé
             </span>
           )}
@@ -329,7 +329,7 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
 
         {/* Type d'événement - pilule (ne s'affiche que si audience n'est pas vide) */}
         {event.audience && (
-          <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium uppercase tracking-wide ${theme === 'dark' ? 'bg-white/10 text-white/70' : 'bg-[#1B263B]/5 text-gray-600'}`}>
+          <span className={`inline-flex items-center rounded-sm px-2.5 py-1 text-xs font-medium uppercase tracking-wide ${theme === 'dark' ? 'bg-white/10 text-white/70' : 'bg-[#1B263B]/5 text-gray-600'}`}>
             {event.audience}
           </span>
         )}
@@ -371,7 +371,7 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className={`flex items-center gap-2 rounded-none px-4 py-2 text-xs font-medium border transition-colors ${theme === 'dark'
+                        className={`flex items-center gap-2 rounded-md px-4 py-2 text-xs font-medium border transition-colors ${theme === 'dark'
                           ? 'border-white/20 text-white hover:bg-white/10'
                           : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                           }`}
@@ -419,7 +419,7 @@ const EventCard = ({ event: eventProp, isPast = false, showDate = true }: EventC
   const card = (
     <Card
       id={`event-${event.id}`}
-      className={`${theme === 'dark' ? 'bg-ephemeride-light' : 'bg-white'} ${theme === 'dark' ? 'text-[#faf3ec]' : 'text-[#1B263B]'} mb-4 animate-fade-in hover:shadow-lg transition-all duration-200 border-0 shadow-sm overflow-hidden rounded-none scroll-mt-24`}
+      className={`${theme === 'dark' ? 'bg-ephemeride-light' : 'bg-white'} ${theme === 'dark' ? 'text-[#faf3ec]' : 'text-[#1B263B]'} mb-4 animate-fade-in hover:shadow-lg transition-all duration-200 border-0 shadow-sm overflow-hidden rounded-md scroll-mt-24`}
     >
       <CardContent className="p-0 h-full">
         {cardContent}

@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
       },
       colors: {
         ephemeride: "#1B263B", // Bleu nuit plus doux
@@ -69,8 +69,15 @@ export default {
         },
       },
       borderRadius: {
+        // Un seul arrondi pour toute l'app, réglé par `--radius` (globals.css).
+        // `sm` sert aux étiquettes et aux éléments imbriqués. `full` reste
+        // réservé aux vrais ronds : avatars, pastilles, interrupteurs.
+        DEFAULT: "var(--radius)",
+        md: "var(--radius)",
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
+        xl: "var(--radius)",
+        "2xl": "var(--radius)",
+        "3xl": "var(--radius)",
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {

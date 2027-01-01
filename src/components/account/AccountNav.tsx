@@ -60,7 +60,7 @@ export const AccountNav = () => {
               key={href}
               href={href}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                 active
                   ? "bg-accent-peach/15 text-accent-peach"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",

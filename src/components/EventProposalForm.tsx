@@ -458,7 +458,7 @@ const EventProposalForm = ({ onClose }: { onClose: () => void }) => {
                     <img src={coverPreview} alt="Aperçu affiche" className="rounded shadow max-h-40 object-contain w-full" />
                     <button
                       type="button"
-                      className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                      className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-sm p-1 opacity-0 group-hover:opacity-100 transition-opacity z-10"
                       onClick={(e) => { e.stopPropagation(); setCoverPreview(null); setCoverFile(null); }}
                       tabIndex={-1}
                       aria-label="Supprimer l'affiche"

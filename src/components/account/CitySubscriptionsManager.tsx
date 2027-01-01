@@ -52,7 +52,7 @@ export const CitySubscriptionsManager = () => {
           {cities.map((city) => (
             <span
               key={city}
-              className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm"
+              className="inline-flex items-center gap-1 rounded-sm bg-muted px-3 py-1 text-sm"
             >
               {city}
               <button
