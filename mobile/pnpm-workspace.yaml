@@ -1,0 +1,5 @@
+packages:
+  - "."
+
+# Metro et la compilation native attendent un node_modules à plat.
+nodeLinker: hoisted

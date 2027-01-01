@@ -1,0 +1,184 @@
+# Application mobile (mobile/) : contrôles, APK Android, essai sur émulateur.
+#
+# Chaque pull request met à jour la préversion `mobile-apercu`, à l'adresse fixe
+# releases/download/mobile-apercu/ephemeride.apk. Sur main, une nouvelle valeur de
+# mobile/VERSION le publie dans une release GitHub, où chacun peut l'installer.
+#
+# Signature : secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD. Sans eux, clé de test.
+name: Application mobile
+
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  EXPO_NO_TELEMETRY: "1"
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  check:
+    name: Types, lint et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: mobile/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  apk:
+    name: APK Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: mobile/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - run: pnpm install --frozen-lockfile
+      - name: Lire la configuration publique du site
+        run: node scripts/site-config.mjs >> "$GITHUB_ENV"
+      # Le dossier android/ est généré depuis app.config.ts, jamais versionné.
+      - run: pnpm run prebuild
+      - name: Construire
+        working-directory: mobile/android
+        env:
+          NODE_ENV: production
+        # x86_64 sert à l'émulateur ; la signature le retire de l'APK distribué.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - name: Signer
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: scripts/sign-apk.sh android/app/build/outputs/apk/release/app-release.apk dist/ephemeride.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ephemeride-apk
+          path: mobile/dist/ephemeride.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-emulateur
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  emulator:
+    name: Essai sur émulateur
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: apk-emulateur
+          path: mobile/dist
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          working-directory: mobile
+          disable-animations: true
+          script: scripts/smoke-test.sh dist/app-release.apk captures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: captures-emulateur
+          path: mobile/captures
+
+  preview:
+    name: Préversion GitHub
+    # Une PR venue d'un fork n'a ni la clé de signature, ni le droit de publier.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [check, apk, emulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ephemeride-apk
+          path: mobile
+      - run: |
+          notes="Version d'essai de la PR #${{ github.event.pull_request.number }}. Téléchargez \`ephemeride.apk\` sur votre téléphone Android, ouvrez-le, puis autorisez l'installation depuis cette source."
+          title="Application Android (aperçu)"
+          if gh release view mobile-apercu >/dev/null 2>&1; then
+            gh release edit mobile-apercu --prerelease --title "$title" --notes "$notes"
+          else
+            gh release create mobile-apercu --prerelease --title "$title" --notes "$notes" --target "${{ github.event.pull_request.head.sha }}"
+          fi
+          gh release upload mobile-apercu ephemeride.apk --clobber
+
+  release:
+    name: Release GitHub
+    if: github.ref == 'refs/heads/main'
+    needs: [check, apk, emulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: ephemeride-apk
+          path: mobile/dist
+      - name: Publier si la version est nouvelle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          tag="mobile-v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag est déjà publiée."
+            exit 0
+          fi
+          gh release create "$tag" dist/ephemeride.apk \
+            --target "$GITHUB_SHA" \
+            --title "Application Android $version" \
+            --notes "Téléchargez \`ephemeride.apk\` sur votre téléphone Android, ouvrez-le, puis autorisez l'installation depuis cette source."

@@ -15,6 +15,7 @@ export default tseslint.config(
       ".next/**",
       "node_modules/**",
       "supabase/**",
+      "mobile/**",
       "backups/**",
       "public/**",
       "next.config.mjs",
