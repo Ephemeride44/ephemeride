@@ -10,7 +10,7 @@ export function GET(request: Request) {
   return Response.json(
     generateProtectedResourceMetadata({
       authServerUrls: [OAUTH_ISSUER],
-      resourceUrl: `${getPublicOrigin(request)}/api/mcp/admin`,
+      resourceUrl: `${getPublicOrigin(request)}/api/mcp`,
       // Sans `openid`, qui exige des clés de signature asymétriques chez Supabase.
       additionalMetadata: { scopes_supported: ["email"], resource_name: "Éphéméride" },
     }),

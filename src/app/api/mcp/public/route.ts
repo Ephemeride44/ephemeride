@@ -48,7 +48,7 @@ const handler = createMcpHandler(
       },
     );
   },
-  { serverInfo: { name: "ephemeride", version: "1.0.0" } },
+  { serverInfo: { name: "ephemeride-public", version: "1.0.0" } },
 );
 
 export { handler as GET, handler as POST };

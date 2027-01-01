@@ -20,7 +20,8 @@ Le site est rendu côté serveur avec de l'**ISR** (Incremental Static Regenerat
 - `/departement/[code]` — pages d'atterrissage par département.
 - `/sitemap.xml` et `/robots.ts` — générés dynamiquement.
 - `/admin/*`, `/signup`, `/reset-password` — espaces client (auth Supabase).
-- `/api/mcp/public` — serveur MCP : recherche et proposition d'événements depuis un agent. Voir [Serveur MCP](#serveur-mcp).
+- `/api/mcp` — serveur MCP d'administration, avec connexion. Voir [Serveur MCP](#serveur-mcp).
+- `/api/mcp/public` — serveur MCP anonyme : recherche et proposition d'événements.
 - `/api/revalidate` — revalidation ISR à la demande, déclenchée après chaque mutation admin.
 
 ## Développement local
@@ -74,7 +75,7 @@ Exemple de demande :
 
 ### Administration
 
-`/api/mcp/admin` demande de **se connecter avec son compte Éphéméride**. Il reprend les droits du dashboard : un super admin gère tout, les autres comptes gèrent les événements de leurs organisations. Outils :
+`/api/mcp` demande de **se connecter avec son compte Éphéméride**. Un admin n'a besoin que de cette adresse. Il reprend les droits du dashboard : un super admin gère tout, les autres comptes gèrent les événements de leurs organisations. Outils :
 
 - `search_events` : cherche dans les événements publiés ;
 - `list_organizations` : organisations administrées par le compte ;
@@ -93,7 +94,7 @@ La connexion passe par le serveur OAuth 2.1 de Supabase Auth, à activer une foi
 
 En auto-hébergé, les mêmes réglages passent par les [variables d'environnement de GoTrue](https://supabase.com/docs/guides/self-hosting/self-hosted-oauth-server).
 
-Connexion : même procédure que plus haut, avec l'adresse `https://ephemeride.link/api/mcp/admin` et une authentification OAuth.
+Connexion : même procédure que plus haut, avec l'adresse `https://ephemeride.link/api/mcp` et une authentification OAuth.
 
 ## Types Supabase
 

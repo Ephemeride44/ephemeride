@@ -109,12 +109,12 @@ const handler = createMcpHandler(
       async (input, ctx) => asAdmin(ctx, (access) => updateEvent(access, input)),
     );
   },
-  { serverInfo: { name: "ephemeride-admin", version: "1.0.0" } },
+  { serverInfo: { name: "ephemeride", version: "1.0.0" } },
 );
 
 const authHandler = withMcpAuth(handler, verifyToken, {
   required: true,
-  resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp/admin",
+  resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp",
 });
 
 export { authHandler as GET, authHandler as POST };
