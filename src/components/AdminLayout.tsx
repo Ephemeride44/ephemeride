@@ -89,7 +89,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         href: '/admin/settings',
         icon: Settings,
         label: 'Paramètres',
-        description: 'Configuration'
+        description: 'Thèmes, catégories, soutien'
       },
       {
         href: '/admin/organizations',

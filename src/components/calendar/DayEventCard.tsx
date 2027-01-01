@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Bookmark, Clock, Euro, Image as ImageIcon, MapPin, Pencil, Repeat, Ticket } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import CategoryBadges from "@/components/CategoryBadges";
 import EventForm from "@/components/EventForm";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -318,13 +319,14 @@ const DayEventCard = ({ event: eventProp, size = "desktop", onChanged }: DayEven
 
         {/* Pied : type + billetterie + découvrir */}
         <div className="flex flex-wrap items-center justify-between gap-2" style={{ marginTop: big ? 10 : 8 }}>
-          {event.audience ? (
-            <span className="inline-block rounded-sm bg-[#1B263B]/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground dark:bg-white/10">
-              {event.audience}
-            </span>
-          ) : (
-            <span />
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <CategoryBadges ids={event.category_ids} className="px-2.5 py-0.5 text-[10px]" />
+            {event.audience && (
+              <span className="inline-block rounded-sm bg-[#1B263B]/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground dark:bg-white/10">
+                {event.audience}
+              </span>
+            )}
+          </div>
           {(event.ticketing_url || event.url) && (
             <div className="flex items-center gap-2">
               {event.ticketing_url &&

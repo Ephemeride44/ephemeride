@@ -16,6 +16,7 @@ import RecurrenceFields from "@/components/RecurrenceFields";
 import { buildRecurringEvents, type RecurrenceRule } from "@/lib/recurrence";
 import { useDropzone } from "react-dropzone";
 import { X } from "lucide-react";
+import CategoryPicker from "@/components/CategoryPicker";
 import DepartmentSelect from "@/components/DepartmentSelect";
 import { getLastDepartment, rememberLastDepartment } from "@/lib/departments";
 
@@ -46,6 +47,7 @@ const EventProposalForm = ({ onClose }: { onClose: () => void }) => {
     },
     price: "",
     audience: "",
+    categoryIds: [] as string[],
     url: "",
     description: "",
     proposerName: "",
@@ -121,6 +123,7 @@ const EventProposalForm = ({ onClose }: { onClose: () => void }) => {
     audience: formData.audience || null,
     url: formData.url || null,
     cover_url: coverUrl,
+    ...(formData.categoryIds.length ? { category_ids: formData.categoryIds } : {}),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -291,6 +294,12 @@ const EventProposalForm = ({ onClose }: { onClose: () => void }) => {
                 className={theme === 'light' ? 'border-[#f3e0c7] bg-white text-[#1B263B] mt-1' : 'border-white/20 bg-white/10 text-white mt-1'}
               />
             </div>
+
+            <CategoryPicker
+              value={formData.categoryIds}
+              onChange={(categoryIds) => setFormData((prev) => ({ ...prev, categoryIds }))}
+              theme={theme}
+            />
 
             {eventType === 'recurring' ? (
               <div className={theme === 'light' ? 'text-[#1B263B]' : 'text-white'}>

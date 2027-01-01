@@ -14,6 +14,7 @@ import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader,
 import { AdminLayout } from "@/components/AdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useUserRoleContext } from "@/components/UserRoleProvider";
+import CategoriesSettingsCard from "@/components/settings/CategoriesSettingsCard";
 import TipeeeSettingsCard from "@/components/settings/TipeeeSettingsCard";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { sanitizeFileName } from "@/lib/utils";
@@ -264,11 +265,11 @@ const SettingsAdmin = () => {
   };
 
   return (
-    <AdminLayout title="Paramètres" subtitle="Configuration et gestion des thèmes">
+    <AdminLayout title="Paramètres" subtitle="Thèmes, catégories et soutien">
         <div className="space-y-6">
             <div>
                 <h2 className="text-2xl font-bold">Configuration du site</h2>
-                <p className="text-muted-foreground">Gérez les thèmes et autres paramètres</p>
+                <p className="text-muted-foreground">Gérez les thèmes, les catégories et autres paramètres</p>
             </div>
             <Card>
                 <CardHeader>
@@ -412,6 +413,7 @@ const SettingsAdmin = () => {
                 </Dialog>
                 </CardContent>
             </Card>
+            <CategoriesSettingsCard />
             <TipeeeSettingsCard />
         </div>
     </AdminLayout>

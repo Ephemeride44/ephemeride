@@ -8,11 +8,14 @@ import { strictInput } from "@/lib/mcp/input";
 import {
   coverImage,
   availableDepartment,
+  categoryList,
   eventListSchema,
   httpUrl,
   insertEvent,
+  resolveCategories,
   shortText,
   todayInParis,
+  withCategoryNames,
   type EventResult,
 } from "@/lib/mcp/events";
 import { eventSlug, formatCityName, formatPrice, slugify } from "@/lib/utils";
@@ -62,6 +65,9 @@ export const updateEventSchema = strictInput({
     department: availableDepartment,
     price: shortText.nullable(),
     audience: shortText.nullable(),
+    categories: categoryList.describe(
+      "Remplace toutes les catégories de l'événement. Noms donnés par list_categories ; une liste vide les retire.",
+    ),
     url: httpUrl.nullable(),
     ticketing_url: httpUrl.nullable(),
     cover_image: coverImage.nullable(),
@@ -133,7 +139,7 @@ export async function listPendingEvents(
   let query = access.supabase
     .from("events")
     .select(
-      "id, name, start_at, end_at, location_place, location_city, location_department, price, audience, url, ticketing_url, cover_url, organization_id, recurrence_id, createdby",
+      "id, name, start_at, end_at, location_place, location_city, location_department, price, audience, category_ids, url, ticketing_url, cover_url, organization_id, recurrence_id, createdby",
       { count: "exact" },
     )
     .eq("status", "pending");
@@ -141,7 +147,10 @@ export async function listPendingEvents(
 
   const { data, error, count } = await query.order("start_at").limit(MAX_PENDING);
   if (error) throw new Error(`Lecture des propositions impossible : ${error.message}`);
-  return { total: count ?? data.length, events: data };
+  return {
+    total: count ?? data.length,
+    events: await withCategoryNames(access.supabase, data),
+  };
 }
 
 export async function createEvents(
@@ -158,6 +167,10 @@ export async function createEvents(
     organizationId = access.organizations[0].id;
   }
 
+  const categoryIds = await resolveCategories(
+    access.supabase,
+    input.events.flatMap((event) => event.categories ?? []),
+  );
   const covers = await importCovers(
     access.supabase,
     input.events.map((event) => event.cover_image),
@@ -170,6 +183,7 @@ export async function createEvents(
       access.supabase,
       event,
       { status: "accepted", organization_id: organizationId },
+      categoryIds,
       covers.get(event.cover_image ?? ""),
     );
     results.push(result);
@@ -230,12 +244,25 @@ export async function updateEvent(
   access: AdminAccess,
   input: z.infer<typeof updateEventSchema>,
 ) {
-  const { place, city, department: code, price, cover_image: cover, ...sameName } = input.changes;
+  const {
+    place,
+    city,
+    department: code,
+    price,
+    categories,
+    cover_image: cover,
+    ...sameName
+  } = input.changes;
   const update: EventUpdate = { ...sameName, updated_at: new Date().toISOString() };
   if (place !== undefined) update.location_place = place;
   if (city !== undefined) update.location_city = formatCityName(city);
   if (code !== undefined) update.location_department = code;
   if (price !== undefined) update.price = price === null ? null : formatPrice(price);
+
+  if (categories !== undefined) {
+    const ids = await resolveCategories(access.supabase, categories);
+    update.category_ids = categories.map((name) => ids.get(name)!);
+  }
 
   if (cover !== undefined) {
     update.cover_url = cover === null ? null : await importCover(access.supabase, cover);

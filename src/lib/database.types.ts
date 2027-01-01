@@ -40,6 +40,30 @@ export type Database = {
           },
         ]
       }
+      categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          position: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       city_subscriptions: {
         Row: {
           city: string
@@ -94,6 +118,7 @@ export type Database = {
       events: {
         Row: {
           audience: string | null
+          category_ids: string[]
           cover_url: string | null
           created_by: string | null
           createdby: Json | null
@@ -118,6 +143,7 @@ export type Database = {
         }
         Insert: {
           audience?: string | null
+          category_ids?: string[]
           cover_url?: string | null
           created_by?: string | null
           createdby?: Json | null
@@ -142,6 +168,7 @@ export type Database = {
         }
         Update: {
           audience?: string | null
+          category_ids?: string[]
           cover_url?: string | null
           created_by?: string | null
           createdby?: Json | null

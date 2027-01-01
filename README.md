@@ -61,6 +61,7 @@ Les secrets serveur (`SUPABASE_DB_URL`, `REVALIDATE_SECRET`) et les secrets Rese
 `/api/mcp/public` expose l'agenda aux agents (Claude, etc.) avec ces outils :
 
 - `search_events` : cherche dans les événements publiés (dates, commune, département, nom) ;
+- `list_categories` : catégories acceptées, gérées dans _Administration → Paramètres_ ;
 - `propose_events` : propose jusqu'à 30 événements par appel. Ils arrivent avec le statut `pending` et doivent être **validés dans l'admin**, comme ceux du formulaire public.
 
 Les deux serveurs gèrent aussi les affiches, par le champ `cover_image` :
@@ -86,6 +87,7 @@ Exemple de demande :
 `/api/mcp` demande de **se connecter avec son compte Éphéméride**. Un admin n'a besoin que de cette adresse. Il reprend les droits du dashboard : un super admin gère tout, les autres comptes gèrent les événements de leurs organisations. Outils :
 
 - `search_events` : cherche dans les événements publiés ;
+- `list_categories` : catégories acceptées ;
 - `list_organizations` : organisations administrées par le compte ;
 - `create_events` : publie directement, sans validation ;
 - `list_pending_events` : propositions en attente ;

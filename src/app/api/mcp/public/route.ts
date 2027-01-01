@@ -1,6 +1,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { createCoverUpload, createCoverUploadSchema } from "@/lib/mcp/covers";
 import {
+  listCategories,
   proposeEvents,
   proposeEventsSchema,
   searchEvents,
@@ -28,6 +29,17 @@ const handler = createMcpHandler(
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
       async (input) => asText(await searchEvents(input)),
+    );
+
+    server.registerTool(
+      "list_categories",
+      {
+        title: "Lister les catégories",
+        description:
+          "Liste les catégories d'événements acceptées. À consulter avant de renseigner categories.",
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      async () => asText(await listCategories()),
     );
 
     server.registerTool(
