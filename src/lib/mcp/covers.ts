@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { strictInput } from "@/lib/mcp/input";
 
 const BUCKET = "event-assets";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
@@ -30,7 +31,7 @@ const EXTENSIONS = {
   "image/avif": "avif",
 } as const;
 
-export const createCoverUploadSchema = z.object({
+export const createCoverUploadSchema = strictInput({
   content_type: z
     .enum(Object.keys(EXTENSIONS) as [keyof typeof EXTENSIONS, ...Array<keyof typeof EXTENSIONS>])
     .describe("Type du fichier image"),

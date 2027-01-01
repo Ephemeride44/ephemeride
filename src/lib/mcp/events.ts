@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEPARTMENTS } from "@/lib/departments";
+import { strictInput } from "@/lib/mcp/input";
 import { MAX_COVERS_PER_CALL, importCovers, type CoverResult } from "@/lib/mcp/covers";
 import { eventSlug, formatCityName, formatPrice, slugify } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ export const coverImage = httpUrl.describe(
 
 export const shortText = z.string().trim().min(1).max(200);
 
-export const searchEventsSchema = z.object({
+export const searchEventsSchema = strictInput({
   from: isoDate.optional().describe("Premier jour inclus, AAAA-MM-JJ. Par défaut : aujourd'hui."),
   to: isoDate.optional().describe("Dernier jour inclus, AAAA-MM-JJ."),
   city: shortText.optional().describe("Commune, ex : Clisson"),
@@ -48,7 +49,7 @@ export const searchEventsSchema = z.object({
   query: shortText.optional().describe("Texte recherché dans le nom de l'événement"),
 });
 
-export const eventInputSchema = z.object({
+export const eventInputSchema = strictInput({
   name: shortText.describe("Nom de l'événement, ex : Don du sang"),
   date: isoDate.describe("Jour de l'événement, AAAA-MM-JJ"),
   start_time: time.describe("Heure de début à Paris, HH:MM"),
@@ -80,7 +81,7 @@ export const eventListSchema = z
   )
   .describe("Un élément par date : une collecte sur deux jours donne deux éléments.");
 
-export const proposeEventsSchema = z.object({
+export const proposeEventsSchema = strictInput({
   events: eventListSchema,
   proposer_name: shortText.optional().describe("Nom affiché aux modérateurs"),
 });

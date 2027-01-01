@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import type { AdminAccess } from "@/lib/mcp/auth";
 import { importCover, importCovers } from "@/lib/mcp/covers";
+import { strictInput } from "@/lib/mcp/input";
 import {
   coverImage,
   department,
@@ -31,7 +32,7 @@ const dateTime = z.iso
   .datetime({ local: true, offset: false, error: "Format attendu : AAAA-MM-JJTHH:MM" })
   .refine((value) => !value.endsWith("Z"), "Heure de Paris attendue, sans fuseau");
 
-export const createEventsSchema = z.object({
+export const createEventsSchema = strictInput({
   events: eventListSchema,
   organization_id: z
     .uuid()
@@ -41,33 +42,32 @@ export const createEventsSchema = z.object({
     ),
 });
 
-export const listPendingSchema = z.object({
+export const listPendingSchema = strictInput({
   organization_id: z.uuid().optional().describe("Limiter à une organisation"),
 });
 
-export const reviewEventsSchema = z.object({
+export const reviewEventsSchema = strictInput({
   event_ids: z.array(z.uuid()).min(1).max(MAX_PENDING).describe("Ids donnés par list_pending_events"),
   decision: z.enum(["accept", "reject"]),
 });
 
-export const updateEventSchema = z.object({
+export const updateEventSchema = strictInput({
   event_id: z.uuid(),
-  changes: z
-    .object({
-      name: shortText,
-      start_at: dateTime.describe("Début à Paris, AAAA-MM-JJTHH:MM"),
-      end_at: dateTime.nullable().describe("Fin à Paris, AAAA-MM-JJTHH:MM"),
-      place: shortText.nullable(),
-      city: shortText,
-      department,
-      price: shortText.nullable(),
-      audience: shortText.nullable(),
-      url: httpUrl.nullable(),
-      ticketing_url: httpUrl.nullable(),
-      cover_image: coverImage.nullable(),
-      is_full: z.boolean().describe("Complet"),
-      is_cancelled: z.boolean().describe("Annulé, mais toujours affiché"),
-    })
+  changes: strictInput({
+    name: shortText,
+    start_at: dateTime.describe("Début à Paris, AAAA-MM-JJTHH:MM"),
+    end_at: dateTime.nullable().describe("Fin à Paris, AAAA-MM-JJTHH:MM"),
+    place: shortText.nullable(),
+    city: shortText,
+    department,
+    price: shortText.nullable(),
+    audience: shortText.nullable(),
+    url: httpUrl.nullable(),
+    ticketing_url: httpUrl.nullable(),
+    cover_image: coverImage.nullable(),
+    is_full: z.boolean().describe("Complet"),
+    is_cancelled: z.boolean().describe("Annulé, mais toujours affiché"),
+  })
     .partial()
     .refine((changes) => Object.keys(changes).length > 0, "Aucun changement demandé")
     .describe("Seuls les champs fournis changent ; null vide un champ facultatif."),
