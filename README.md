@@ -24,6 +24,10 @@ Le site est rendu côté serveur avec de l'**ISR** (Incremental Static Regenerat
 - `/api/mcp/public` — serveur MCP anonyme : recherche et proposition d'événements.
 - `/api/revalidate` — revalidation ISR à la demande, déclenchée après chaque mutation admin.
 
+## Application mobile
+
+L'application Android vit dans `mobile/` (Expo, projet pnpm indépendant). Installation, développement et publication : [mobile/README.md](mobile/README.md).
+
 ## Développement local
 
 Prérequis : **Node.js 20+** et **pnpm**.
