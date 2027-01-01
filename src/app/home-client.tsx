@@ -397,7 +397,7 @@ const HomeClient = ({
 
       <nav
         ref={mobileBarRef}
-        className="md:hidden fixed inset-x-0 bottom-0 z-[60] border-t dark:border-white/10 light:border-ephemeride/10 dark:bg-ephemeride/95 light:bg-[#faf3ec]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed inset-x-0 bottom-0 z-[60] border-t dark:border-white/10 light:border-ephemeride/10 dark:bg-ephemeride/95 light:bg-[#faf3ec]/95 light:[--muted-foreground:215_25%_35%] backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
         onTouchStart={(e) => {
           barTouchStartY.current = e.touches[0].clientY;
         }}

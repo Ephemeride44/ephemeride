@@ -1,4 +1,5 @@
 import { type Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
@@ -101,5 +102,10 @@ export default {
       },
     },
   },
-  plugins: [tailwindcssAnimate],
+  plugins: [
+    tailwindcssAnimate,
+    // Tailwind ne fournit que `dark:`. Sans cette variante, les classes `light:`
+    // sont ignorées (next-themes pose la classe `light` sur <html>).
+    plugin(({ addVariant }) => addVariant("light", ":is(.light &)")),
+  ],
 } satisfies Config;
