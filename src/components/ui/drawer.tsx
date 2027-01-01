@@ -5,12 +5,21 @@ import { Drawer as DrawerPrimitive } from "vaul"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * Tiroir du bas. Se ferme en glissant vers le bas (poignée ou contenu, s'il est
+ * défilé tout en haut), en touchant la poignée, le fond, ou avec Échap.
+ *
+ * `noBodyStyles` : sinon vaul passe <body> en `position: fixed` sur Safari, ce
+ * qui décroche l'en-tête collant.
+ */
 const Drawer = ({
-  shouldScaleBackground = true,
+  shouldScaleBackground = false,
+  noBodyStyles = true,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
   <DrawerPrimitive.Root
     shouldScaleBackground={shouldScaleBackground}
+    noBodyStyles={noBodyStyles}
     {...props}
   />
 )
@@ -28,7 +37,7 @@ const DrawerOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-black/80", className)}
+    className={cn("fixed inset-0 z-50 bg-black/40", className)}
     {...props}
   />
 ))
@@ -43,12 +52,19 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-md border bg-background",
+        "fixed inset-x-0 bottom-0 z-50 flex max-h-[80dvh] flex-col rounded-t-md border-t bg-background pb-[env(safe-area-inset-bottom)] outline-none",
         className
       )}
       {...props}
     >
-      <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+      {/* Poignée : toute la largeur réagit au doigt, pas seulement le trait.
+          Un vrai bouton, car `Handle` de vaul ne ferme pas le tiroir au toucher. */}
+      <DrawerPrimitive.Close
+        aria-label="Fermer"
+        className="group flex h-9 w-full shrink-0 cursor-grab items-center justify-center outline-none active:cursor-grabbing"
+      >
+        <span className="h-1.5 w-12 rounded-full bg-foreground/25 transition-colors group-focus-visible:bg-accent-violet group-active:bg-foreground/50" />
+      </DrawerPrimitive.Close>
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>

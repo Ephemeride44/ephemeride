@@ -12,6 +12,7 @@ import { NotificationBell } from "@/components/account/NotificationBell";
 import { LogoLink } from "@/components/LogoLink";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,7 @@ import { loadCategoryFilter, saveCategoryFilter } from "@/lib/savedCategoryFilte
 import { cn, formatFrDateLabel, formatFrTime, getEventStart, slugify } from "@/lib/utils";
 import { useCategories } from "@/hooks/use-categories";
 import type { Category } from "@/lib/categories";
-import { useDragToClose } from "@/hooks/use-drag-to-close";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryState } from "nuqs";
 import { viewParser } from "@/lib/viewParam";
@@ -66,13 +67,6 @@ const HomeClient = ({
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   // Détection d'un swipe vers le haut sur la barre pour « attraper » le tiroir.
   const barTouchStartY = useRef<number | null>(null);
-  // Mesure de la hauteur réelle du menu mobile → variable CSS `--mobile-menu-h`,
-  // utilisée par les tiroirs pour s'aligner pile sur le haut du menu.
-  const mobileBarRef = useRef<HTMLElement>(null);
-  // Glissé vertical du tiroir de filtres (suivi du doigt) pour le refermer.
-  const { dragY: filtersDragY, handlers: filtersDragHandlers } = useDragToClose(() =>
-    setIsFiltersOpen(false),
-  );
   // Filtres : valeurs par défaut au rendu serveur, hydratées depuis l'URL après montage.
   const [filterValues, setFilterValues] = useState<FilterValues>(() =>
     readFilterValues(new URLSearchParams()),
@@ -115,6 +109,9 @@ const HomeClient = ({
   };
 
   const { theme } = useTheme();
+  const isMobile = useIsMobile();
+  const logoSrc =
+    theme === "light" ? "/images/ephemeride-logo-lite.png" : "/images/ephemeride-logo-dark.png";
   const { user: contextUser, isSuperAdmin, organizations, isLoading } = useUserRoleContext();
 
   // Scroll fluide vers une carte d'événement (#event-<id>), avec quelques essais
@@ -171,20 +168,6 @@ const HomeClient = ({
     window.addEventListener("ephemeride:navigate-focus", handler);
     return () => window.removeEventListener("ephemeride:navigate-focus", handler);
   }, [applyFocusFromLocation]);
-
-  // Expose la hauteur réelle du menu mobile (padding + safe-area inclus) en
-  // variable CSS, pour que les tiroirs s'arrêtent exactement au-dessus de lui.
-  useEffect(() => {
-    const el = mobileBarRef.current;
-    if (!el) return;
-    const setVar = () =>
-      document.documentElement.style.setProperty("--mobile-menu-h", `${el.offsetHeight}px`);
-    setVar();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(setVar);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // Applique des filtres et les reporte dans l'URL en PRÉSERVANT les autres
   // paramètres (notamment `v` géré par nuqs) : on repart des params courants.
@@ -335,8 +318,20 @@ const HomeClient = ({
       /^\d/.test(part) ? <strong key={i} className="font-semibold">{part}</strong> : part,
     );
 
-  // Bascule Liste / Calendrier — placée dans le header (sticky) pour rester
-  // accessible en permanence sur desktop comme sur mobile.
+  const statsLine = (
+    <p className="text-xs opacity-60 text-center md:text-left">
+      <strong className="font-semibold">{upcomingCount}</strong> événement{stats.plural} recensé{stats.plural}.
+      {stats.lastUpdated && (
+        <>
+          {" "}
+          <span className="underline">dernière mise à jour</span>: {boldNumbers(stats.lastUpdated)}
+        </>
+      )}
+    </p>
+  );
+
+  // Bascule Liste / Calendrier du header (ordinateur) ; sur mobile, elle est
+  // dans la barre du bas.
   const viewToggle = (
     <div className="inline-flex rounded-md bg-foreground/5 p-1">
       {(["list", "calendar"] as const).map((v) => {
@@ -361,54 +356,44 @@ const HomeClient = ({
     </div>
   );
 
-  // Barre de navigation fixe en bas d'écran (mobile uniquement) : les deux
-  // modes de vue (liste / agenda) encadrent un bouton « + » central pour
-  // proposer un événement ; le thème est accessible sur le côté. Le retour en
-  // haut reste un bouton flottant indépendant (cf. BackToTop).
+  // Barre de navigation fixe en bas d'écran (mobile uniquement) : bascule de vue
+  // à gauche, bouton rond « + » au centre, filtres à droite. Les notifications
+  // et le compte sont dans l'en-tête.
   const mobileBottomBar = (
     <>
-      {/* Tiroir de filtres custom : émerge de sous le menu (translateY + easeIn),
-          coin supérieur arrondi, SANS overlay. En `pointer-events-none` quand il
-          est fermé → il ne bloque jamais le menu. Glissé vers le bas pour fermer. */}
-      <div
-        className={`md:hidden fixed inset-x-0 z-50 ${isFiltersOpen ? "" : "pointer-events-none"}`}
-        style={{ bottom: "var(--mobile-menu-h, 52px)" }}
-        aria-hidden={!isFiltersOpen}
-      >
-        <div
-          className="rounded-t-3xl border-t border-foreground/10 bg-background px-4 pb-8 pt-3 shadow-[0_-12px_40px_rgba(0,0,0,0.18)]"
-          style={{
-            transform: isFiltersOpen ? `translateY(${filtersDragY}px)` : "translateY(120%)",
-            transition: filtersDragY ? "none" : "transform 300ms ease-in",
-          }}
-          {...filtersDragHandlers}
-        >
-          <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
-          <div className="mb-4 text-center font-display text-lg font-bold">Filtres</div>
-          <EventFilters
-            options={shownOptions}
-            optionLabels={filterLabels}
-            values={shownFilters}
-            onChange={handleFilterChange}
-            onReset={handleFilterReset}
-          />
-        </div>
-      </div>
+      <Drawer open={isFiltersOpen && isMobile} onOpenChange={setIsFiltersOpen}>
+        <DrawerContent aria-describedby={undefined}>
+          <DrawerTitle className="mb-4 text-center font-display font-bold">Filtres</DrawerTitle>
+          <div className="min-h-0 overflow-y-auto px-4">
+            <EventFilters
+              options={shownOptions}
+              optionLabels={filterLabels}
+              values={shownFilters}
+              onChange={handleFilterChange}
+              onReset={handleFilterReset}
+            />
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       <nav
-        ref={mobileBarRef}
-        className="md:hidden fixed inset-x-0 bottom-0 z-[60] border-t dark:border-white/10 light:border-ephemeride/10 dark:bg-ephemeride/95 light:bg-[#faf3ec]/95 light:[--muted-foreground:215_25%_35%] backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        // `touch-none` : sinon le navigateur prend le geste pour un défilement
+        // et l'interrompt avant l'ouverture du tiroir.
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 touch-none border-t dark:border-white/10 light:border-ephemeride/10 dark:bg-ephemeride/95 light:bg-[#faf3ec]/95 light:[--muted-foreground:215_25%_35%] backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
         onTouchStart={(e) => {
           barTouchStartY.current = e.touches[0].clientY;
         }}
         onTouchMove={(e) => {
           // Swipe vers le haut sur la barre → on « tire » le tiroir de filtres.
-          if (barTouchStartY.current != null && barTouchStartY.current - e.touches[0].clientY > 28) {
+          if (barTouchStartY.current != null && barTouchStartY.current - e.touches[0].clientY > 20) {
             setIsFiltersOpen(true);
             barTouchStartY.current = null;
           }
         }}
         onTouchEnd={() => {
+          barTouchStartY.current = null;
+        }}
+        onTouchCancel={() => {
           barTouchStartY.current = null;
         }}
       >
@@ -473,16 +458,16 @@ const HomeClient = ({
             type="button"
             onClick={() => setIsProposalDialogOpen(true)}
             aria-label="Proposer un événement"
-            className="absolute left-1/2 -top-8 -translate-x-1/2 flex h-16 w-16 items-center justify-center rounded-md bg-accent-peach text-accent-peach-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
+            className="absolute left-1/2 -top-7 -translate-x-1/2 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-accent-peach text-accent-peach-foreground shadow-lg transition-transform hover:scale-105 active:scale-95"
           >
             <Plus className="h-7 w-7" />
           </button>
 
-          {/* Groupe droit : filtres + notifications + compte */}
+          {/* Groupe droit : filtres */}
           <div className="flex items-center gap-1 pb-1">
             <button
               type="button"
-              onClick={() => setIsFiltersOpen((open) => !open)}
+              onClick={() => setIsFiltersOpen(true)}
               aria-label="Filtres"
               className={`relative flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
                 isFiltersOpen ? "text-accent-peach" : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -493,8 +478,6 @@ const HomeClient = ({
                 <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-[#faf3ec] dark:ring-ephemeride" />
               )}
             </button>
-            <NotificationBell />
-            <MobileMenu />
           </div>
         </div>
       </nav>
@@ -507,33 +490,38 @@ const HomeClient = ({
         {/* Bandeau de soutien Tipeee, tout en haut (affiché si activé dans l'admin) */}
         <TipeeeBanner />
 
-        <header className={`py-4 px-4 md:px-8 transition-all duration-300 z-20 ${isHeaderSticky ? 'fixed top-0 left-0 right-0 dark:bg-ephemeride/95 light:bg-[#faf3ec]/95 shadow-md backdrop-blur-3xl dark:backdrop-blur-sm' : ''}`}>
+        {/* En-tête mobile : compact et toujours visible. Sa hauteur ne change pas
+            au défilement, pour que la page ne saute pas. */}
+        <header
+          className={cn(
+            "sticky top-0 z-30 flex h-14 items-center justify-between gap-3 px-4 backdrop-blur-md transition-shadow md:hidden dark:bg-ephemeride/95 light:bg-[#faf3ec]/95",
+            isHeaderSticky && "shadow-md",
+          )}
+        >
+          <LogoLink src={logoSrc} alt="Ephemeride" className="h-9 w-auto object-contain" />
+          <div className="flex shrink-0 items-center gap-2">
+            <NotificationBell />
+            <MobileMenu />
+          </div>
+        </header>
+        <div className="px-4 pb-2 pt-2 md:hidden">{statsLine}</div>
+
+        {/* En-tête ordinateur : se réduit et se fixe au défilement. */}
+        <header className={`hidden md:block py-4 px-8 transition-all duration-300 z-20 ${isHeaderSticky ? 'fixed top-0 left-0 right-0 dark:bg-ephemeride/95 light:bg-[#faf3ec]/95 shadow-md backdrop-blur-3xl dark:backdrop-blur-sm' : ''}`}>
           <div className="relative max-w-6xl mx-auto">
-            <div className={`flex flex-col md:flex-row items-center justify-between gap-3 md:gap-4 transition-all duration-300 ${isHeaderSticky ? 'py-2' : 'py-4'}`}>
-              <div className="flex flex-col items-center md:items-start gap-1">
+            <div className={`flex items-center justify-between gap-4 transition-all duration-300 ${isHeaderSticky ? 'py-2' : 'py-4'}`}>
+              <div className="flex flex-col items-start gap-1">
                 <LogoLink
-                  src={theme === 'light' ? '/images/ephemeride-logo-lite.png' : '/images/ephemeride-logo-dark.png'}
+                  src={logoSrc}
                   alt="Ephemeride"
-                  className={`w-auto max-w-full object-contain transition-all duration-300 ${isHeaderSticky ? 'h-12 md:h-20' : 'h-16 md:h-32'}`}
+                  className={`w-auto max-w-full object-contain transition-all duration-300 ${isHeaderSticky ? 'h-20' : 'h-32'}`}
                 />
-                {!isHeaderSticky && (
-                  <p className="text-xs opacity-60 text-center md:text-left">
-                    <strong className="font-semibold">{upcomingCount}</strong> événement{stats.plural} recensé{stats.plural}.
-                    {stats.lastUpdated && (
-                      <>
-                        {" "}
-                        <span className="underline">dernière mise à jour</span>: {boldNumbers(stats.lastUpdated)}
-                      </>
-                    )}
-                  </p>
-                )}
+                {!isHeaderSticky && statsLine}
               </div>
 
-              {/* Switch de vue dans le header (desktop) ; sur mobile il est dans
-                  le menu du bas. */}
-              <div className="hidden md:block">{viewToggle}</div>
+              <div>{viewToggle}</div>
 
-              <div className="hidden md:flex flex-col items-end gap-2 self-start">
+              <div className="flex flex-col items-end gap-2 self-start">
                 <div className="flex items-center gap-2">
                   <NotificationBell />
                   <AccountMenu />
@@ -551,7 +539,7 @@ const HomeClient = ({
           </div>
         </header>
 
-        <main className={`flex-1 container mx-auto px-4 md:px-8 pt-2 pb-8 md:pt-4 md:pb-12 ${isHeaderSticky ? 'mt-32 md:mt-40' : ''}`}>
+        <main className={`flex-1 container mx-auto px-4 md:px-8 pt-2 pb-8 md:pt-4 md:pb-12 ${isHeaderSticky ? 'md:mt-40' : ''}`}>
           <div className="max-w-6xl mx-auto">
             {/* Filtres (desktop) — partagés par les vues Liste et Calendrier.
                 Sur mobile, ils sont accessibles via le tiroir du menu du bas. */}
@@ -607,7 +595,7 @@ const HomeClient = ({
 
         {/* Bouton flottant « retour en haut » (positionné au-dessus de la barre
             du bas sur mobile) */}
-        <BackToTop />
+        <BackToTop className="bottom-24" />
 
         {/* Menu fixe en bas d'écran (mobile uniquement) */}
         {mobileBottomBar}

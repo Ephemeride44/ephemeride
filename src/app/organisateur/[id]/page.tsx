@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import {
   countOrganizationSubscribers,
   countUpcomingEventsByOrganization,
@@ -10,6 +8,8 @@ import {
   getOrganizationById,
   getUpcomingEventsByOrganization,
 } from "@/lib/queries";
+import BackToTop from "@/components/BackToTop";
+import { SubPageHeader } from "@/components/SubPageHeader";
 import { OrganizerCard } from "@/components/organizer/OrganizerCard";
 import { EventsView } from "@/components/events/EventsView";
 
@@ -56,17 +56,7 @@ export default async function OrganizerPage(
 
   return (
     <div className="min-h-screen flex flex-col dark:bg-ephemeride light:bg-[#faf3ec]">
-      <header className="py-4 px-4 md:px-8">
-        <div className="max-w-6xl mx-auto">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm opacity-70 hover:opacity-100"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Retour à l'agenda
-          </Link>
-        </div>
-      </header>
+      <SubPageHeader className="max-w-6xl" />
 
       <main className="flex-1 container mx-auto px-4 md:px-8 py-6 md:py-10">
         <div className="max-w-6xl mx-auto grid gap-8 md:grid-cols-[340px_1fr]">
@@ -89,6 +79,7 @@ export default async function OrganizerPage(
           </div>
         </div>
       </main>
+      <BackToTop />
     </div>
   );
 }

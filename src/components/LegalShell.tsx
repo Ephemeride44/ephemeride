@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import BackToTop from "@/components/BackToTop";
+import { SubPageHeader } from "@/components/SubPageHeader";
 
 /** Mise en page commune des pages légales (conditions, confidentialité). */
 export function LegalShell({
@@ -13,14 +13,7 @@ export function LegalShell({
 }) {
   return (
     <div className="min-h-screen dark:bg-ephemeride light:bg-[#faf3ec]">
-      <header className="px-4 py-4 md:px-8">
-        <div className="mx-auto max-w-3xl">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm opacity-70 hover:opacity-100">
-            <ArrowLeft className="h-4 w-4" />
-            Retour à l'agenda
-          </Link>
-        </div>
-      </header>
+      <SubPageHeader className="max-w-3xl" />
       <main className="container mx-auto px-4 py-8 md:px-8 md:py-10">
         <article className="mx-auto max-w-3xl space-y-8">
           <div>
@@ -32,6 +25,7 @@ export function LegalShell({
           {children}
         </article>
       </main>
+      <BackToTop />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { NotificationTrayContent } from "@/components/account/NotificationTray";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useAuth } from "@/hooks/use-auth";
@@ -50,8 +50,8 @@ export const NotificationBell = () => {
     return (
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-        {/* Marge basse pour que le contenu dégage le menu fixe mobile (z-[60]). */}
-        <DrawerContent className="pb-[calc(var(--mobile-menu-h,56px)+0.5rem)]">
+        <DrawerContent aria-describedby={undefined}>
+          <DrawerTitle className="sr-only">Notifications</DrawerTitle>
           <NotificationTrayContent onNavigate={() => setOpen(false)} />
         </DrawerContent>
       </Drawer>

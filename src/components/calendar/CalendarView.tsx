@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addMonths, startOfMonth, subMonths } from "date-fns";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { applyFiltersToEvents, type FilterValues } from "@/lib/eventFilters";
 import { EVENT_SELECT } from "@/lib/eventSelect";
 import { getEventStart, monthNames, toISODate } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useDragToClose } from "@/hooks/use-drag-to-close";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import ConstellationMonth from "@/components/calendar/ConstellationMonth";
 import DayDetailPanel from "@/components/calendar/DayDetailPanel";
 
@@ -31,7 +31,7 @@ function dateFromKey(key: string): Date {
 /**
  * Vue calendrier publique « Constellation ». Charge les événements acceptés du
  * mois visible, les regroupe par jour, et affiche soit deux volets côte à côte
- * (desktop), soit la constellation + un bottom sheet au tap d'un jour (mobile).
+ * (desktop), soit la constellation + un tiroir au tap d'un jour (mobile).
  */
 const CalendarView = ({ filterValues, organizationId }: CalendarViewProps) => {
   const isMobile = useIsMobile();
@@ -40,10 +40,6 @@ const CalendarView = ({ filterValues, organizationId }: CalendarViewProps) => {
   const [loading, setLoading] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // Glissé vertical du tiroir (suivi du doigt) pour le refermer.
-  const { dragY: sheetDragY, handlers: dayDragHandlers } = useDragToClose(() =>
-    setDrawerOpen(false),
-  );
 
   const fetchMonth = useCallback(async () => {
     setLoading(true);
@@ -170,39 +166,11 @@ const CalendarView = ({ filterValues, organizationId }: CalendarViewProps) => {
           size="mobile"
         />
 
-        {/* Tiroir des événements du jour (custom, cohérent avec le tiroir filtres) :
-            émerge de sous le menu, s'arrête au-dessus de la barre, sans overlay
-            bloquant ; en `pointer-events-none` quand fermé. Glissé vers le bas
-            pour fermer. */}
-        <div
-          className={`fixed inset-x-3 z-50 ${drawerOpen ? "" : "pointer-events-none"}`}
-          style={{ bottom: "var(--mobile-menu-h, 52px)" }}
-          aria-hidden={!drawerOpen}
-        >
-          <div
-            className="flex max-h-[70vh] flex-col rounded-t-3xl border border-foreground/10 bg-background px-4 pb-6 pt-3 shadow-[0_-12px_40px_rgba(0,0,0,0.18)]"
-            style={{
-              transform: drawerOpen ? `translateY(${sheetDragY}px)` : "translateY(120%)",
-              transition: sheetDragY ? "none" : "transform 300ms ease-in",
-            }}
-          >
-            {/* Poignée + fermeture : zone de glissé pour refermer le tiroir. */}
-            <div
-              className="relative shrink-0 cursor-grab pb-1 active:cursor-grabbing"
-              {...dayDragHandlers}
-            >
-              <div className="mx-auto h-1.5 w-12 rounded-full bg-muted" />
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Fermer"
-                className="absolute right-0 top-0 rounded-sm p-1 text-muted-foreground hover:bg-foreground/5"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <DrawerContent aria-describedby={undefined}>
+            <DrawerTitle className="sr-only">Événements du jour</DrawerTitle>
             {selectedDate && (
-              <div className="overflow-y-auto pt-2">
+              <div className="min-h-0 overflow-y-auto px-4 pb-6">
                 <DayDetailPanel
                   date={selectedDate}
                   events={selectedEvents}
@@ -211,8 +179,8 @@ const CalendarView = ({ filterValues, organizationId }: CalendarViewProps) => {
                 />
               </div>
             )}
-          </div>
-        </div>
+          </DrawerContent>
+        </Drawer>
       </div>
     );
   }
